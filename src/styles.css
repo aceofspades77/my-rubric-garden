@@ -32,6 +32,19 @@
  */
 
 @theme inline {
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+  --color-own: var(--own);
+  --color-own-soft: var(--own-soft);
+  --color-own-ink: var(--own-ink);
+  --color-idea: var(--idea);
+  --color-idea-soft: var(--idea-soft);
+  --color-idea-ink: var(--idea-ink);
+  --color-ai: var(--ai);
+  --color-ai-soft: var(--ai-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-ink: var(--warn-ink);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -75,26 +88,26 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
+  --radius: 0.75rem;
+  --background: oklch(0.985 0.012 115);
+  --foreground: oklch(0.27 0.035 155);
+  --card: oklch(0.997 0.005 110);
+  --card-foreground: oklch(0.27 0.035 155);
   --popover: var(--card);
   --popover-foreground: var(--card-foreground);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
+  --primary: oklch(0.47 0.09 152);
+  --primary-foreground: oklch(0.985 0.012 115);
+  --secondary: oklch(0.95 0.028 135);
+  --secondary-foreground: oklch(0.3 0.05 155);
+  --muted: oklch(0.957 0.016 115);
+  --muted-foreground: oklch(0.47 0.03 155);
+  --accent: oklch(0.94 0.04 140);
+  --accent-foreground: oklch(0.28 0.05 155);
+  --destructive: oklch(0.53 0.2 25);
   --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
+  --border: oklch(0.9 0.022 125);
+  --input: oklch(0.86 0.025 125);
+  --ring: oklch(0.47 0.09 152);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -108,6 +121,20 @@
   --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
   --sidebar-border: oklch(0.929 0.013 255.508);
   --sidebar-ring: oklch(0.704 0.04 256.788);
+  /* Rose: the person's own words. Lilac: anything the AI proposed. Purple: the AI is working. */
+  --own: oklch(0.6 0.15 8);
+  --own-soft: oklch(0.965 0.022 8);
+  --own-ink: oklch(0.42 0.13 8);
+  --idea: oklch(0.62 0.11 300);
+  --idea-soft: oklch(0.968 0.022 300);
+  --idea-ink: oklch(0.42 0.12 300);
+  --ai: oklch(0.5 0.2 300);
+  --ai-soft: oklch(0.93 0.045 300);
+  --warn: oklch(0.72 0.13 75);
+  --warn-soft: oklch(0.965 0.045 90);
+  --warn-ink: oklch(0.42 0.09 65);
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
 }
 
 .dark {
@@ -154,5 +181,44 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+  }
+}
+
+body {
+  font-family: var(--font-body);
+}
+
+/* The person's own words: rose with a solid edge. */
+@utility own-words {
+  background-color: var(--own-soft);
+  border: 1.5px solid var(--own);
+}
+
+/* Anything the AI proposed: lilac with a dashed edge. */
+@utility ai-words {
+  background-color: var(--idea-soft);
+  border: 1.5px dashed var(--idea);
+}
+
+@utility autosize {
+  field-sizing: content;
+}
+
+@keyframes ai-working {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+@utility ai-working-bar {
+  animation: ai-working 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-working-bar {
+    animation-duration: 6s;
   }
 }
