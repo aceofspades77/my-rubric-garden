@@ -1,0 +1,69 @@
+{
+  "manifestVersion": 1,
+  "sdkVersion": "1.4.1",
+  "workflowId": "preview-availability",
+  "description": "Checks that the published public preview and its garden page return HTTP 200, without accessing private work or using AI.",
+  "workflowVersion": "v1",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {},
+    "type": "object"
+  },
+  "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "available": {
+        "type": "boolean"
+      },
+      "pagesChecked": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "available",
+      "pagesChecked"
+    ],
+    "type": "object"
+  },
+  "triggers": [
+    {
+      "id": "hourly-preview-availability",
+      "schedule": {
+        "cadence": {
+          "hourly": {}
+        },
+        "timeZone": "UTC",
+        "enabled": true,
+        "overlapPolicy": "skip",
+        "input": {}
+      }
+    }
+  ],
+  "graph": {
+    "source": "inferred",
+    "scope": "handler",
+    "complete": true,
+    "nodes": [
+      {
+        "id": "node-0",
+        "label": "Check public preview",
+        "step": {
+          "stepId": "check-public-preview",
+          "description": "Checks whether the published home page and public garden page answer successfully.\n- Sends no sign-in details and does not open private projects, files, or connected accounts.\n- Checks only HTTP availability, not whether the screen or its buttons work.\n- Gives each page 10 seconds to respond and marks the run failed on an error or any status other than 200.\n- Saves only the availability result; does not save page content, use AI, or send notifications.",
+          "executionPolicy": {
+            "maxAttempts": 1,
+            "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+            "retryBaseMs": 500,
+            "hasCustomShouldRetry": false,
+            "timeoutMs": 25000
+          }
+        }
+      }
+    ],
+    "edges": [],
+    "diagnostics": []
+  },
+  "current": true,
+  "routePath": "/api/workflows"
+}
