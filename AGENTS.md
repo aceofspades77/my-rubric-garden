@@ -45,3 +45,4 @@ use the editor.
 - Existing Google files come in through Google Picker, with the scope `drive.file`. A project kept in a person's own Sheet has `gd.folder = "own-sheet"`; `lovable-runtime.js` then puts "Garden " in front of every tab name, and no request may reach another tab.
 - Tests of server code (`src/**/*.test.ts`) run without a browser, tests of screens (`*.test.tsx`) with one: the two projects in `vitest.config.ts`. Why: the Claude library refuses to run where it sees a browser.
 - `public.garden_role()` reads the address from the caller's own account (`auth.users`, by `auth.uid()`) and counts it only when the email is confirmed; never go back to the email claim in the token. Why: a sign-in provider can pass on an address it did not check.
+- Recurring automation lives in `src/lib/workflows` with the Lovable Workflows SDK; its generated handler is secured by the SDK. Why: scheduled work must not depend on browser timers or hand-written cron endpoints.

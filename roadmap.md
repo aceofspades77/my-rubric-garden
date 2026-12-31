@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Add and test an hourly public-preview availability workflow.
+- [ ] Activate the hourly workflow; waits for the owner's publish approval.
+
 - [x] Add a public, isolated no-sign-in preview; keep saved work and account services protected.
 
 - [x] Replace the first version with the files in garden.zip (owner's steps 1-6). Done 2026-12-31; not published.

@@ -10,11 +10,12 @@
 import path from "node:path";
 
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/tanstack/vite";
+import { workflowsPlugin } from "@lovable.dev/workflows-sdk/vite";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
   // Assistants reach the app at /mcp; what they may do stands in src/lib/mcp.
-  plugins: [mcpPlugin()],
+  plugins: [mcpPlugin(), workflowsPlugin()],
   vite: {
     resolve: {
       // The sign-in emails (src/lib/email-templates) are drawn with React Email, whose parser needs entities 4.5.0.

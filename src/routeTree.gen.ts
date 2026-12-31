@@ -25,6 +25,7 @@ import { Route as ApiAskRouteImport } from './routes/api/ask'
 import { Route as ApiGoogleRouteImport } from './routes/api/google'
 import { Route as ApiPeopleRouteImport } from './routes/api/people'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
+import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 
@@ -108,6 +109,12 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWorkflowsWorkflowIdStepsRoute =
+  ApiWorkflowsWorkflowIdStepsRouteImport.update({
+    id: '/api/workflows/$workflowId/steps',
+    path: '/api/workflows/$workflowId/steps',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
   path: '/lovable/email/auth/preview',
@@ -135,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/api/google': typeof ApiGoogleRoute
   '/api/people': typeof ApiPeopleRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
 }
@@ -154,6 +162,7 @@ export interface FileRoutesByTo {
   '/api/google': typeof ApiGoogleRoute
   '/api/people': typeof ApiPeopleRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
 }
@@ -175,6 +184,7 @@ export interface FileRoutesById {
   '/api/google': typeof ApiGoogleRoute
   '/api/people': typeof ApiPeopleRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
 }
@@ -196,6 +206,7 @@ export interface FileRouteTypes {
     | '/api/google'
     | '/api/people'
     | '/.lovable/oauth/consent'
+    | '/api/workflows/$workflowId/steps'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -215,6 +226,7 @@ export interface FileRouteTypes {
     | '/api/google'
     | '/api/people'
     | '/.lovable/oauth/consent'
+    | '/api/workflows/$workflowId/steps'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
   id:
@@ -235,6 +247,7 @@ export interface FileRouteTypes {
     | '/api/google'
     | '/api/people'
     | '/.lovable/oauth/consent'
+    | '/api/workflows/$workflowId/steps'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
   fileRoutesById: FileRoutesById
@@ -255,6 +268,7 @@ export interface RootRouteChildren {
   ApiGoogleRoute: typeof ApiGoogleRoute
   ApiPeopleRoute: typeof ApiPeopleRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  ApiWorkflowsWorkflowIdStepsRoute: typeof ApiWorkflowsWorkflowIdStepsRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
 }
@@ -373,6 +387,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/workflows/$workflowId/steps': {
+      id: '/api/workflows/$workflowId/steps'
+      path: '/api/workflows/$workflowId/steps'
+      fullPath: '/api/workflows/$workflowId/steps'
+      preLoaderRoute: typeof ApiWorkflowsWorkflowIdStepsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/auth/preview': {
       id: '/lovable/email/auth/preview'
       path: '/lovable/email/auth/preview'
@@ -418,6 +439,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGoogleRoute: ApiGoogleRoute,
   ApiPeopleRoute: ApiPeopleRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  ApiWorkflowsWorkflowIdStepsRoute: ApiWorkflowsWorkflowIdStepsRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
 }
