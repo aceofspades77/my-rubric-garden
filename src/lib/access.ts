@@ -1,7 +1,12 @@
-/** The only address allowed to use this app. The database enforces the same rule. */
-export const ALLOWED_EMAIL = "acealba1999@gmail.com";
+import { supabase } from "@/integrations/supabase/client";
 
-/** Whole-address match, compared in lower case. */
-export function isAllowedEmail(email: string | null | undefined): boolean {
-  return typeof email === "string" && email.toLowerCase() === ALLOWED_EMAIL;
+/**
+ * Is the signed-in person the one this app belongs to? The address stands in the database only (public.is_allowed_owner
+ * and the sign-up trigger), so it is not in the public code of the site. Every row and file rule asks the same function.
+ */
+export async function isOwner(): Promise<boolean> {
+  const { data, error } = await supabase.rpc("is_allowed_owner");
+  if (error)
+    throw new Error("Your sign-in could not be checked. Check your connection and try again.");
+  return data === true;
 }

@@ -31,8 +31,10 @@ use the editor.
 
 ## Project rules
 
-- Access rule lives in two places that must agree: `src/lib/access.ts` (screens, server function) and the database (`is_allowed_owner()` in every row policy, plus the sign-up trigger). Why: the owner requires the allow-list to hold in the database, not only in the screens.
-- Rubric rules (sentence splitting, heads-up flags, repeats, ordering, exports, backup format) are pure functions in `src/lib/rubric.ts`, tested in `src/test/rubric.test.ts`. Why: screens stay thin and the rules stay testable.
-- The browser reads and writes rows through `src/lib/garden-data.ts` only; every write goes through its `saveOp` so the save line stays truthful. Why: one place reports "Saved / Saving / Not saved yet".
-- AI calls run only in server functions (`src/lib/ideas.functions.ts` -> `ideas.server.ts`) through the Lovable AI Gateway SDK; on failure they return a message and never made-up ideas.
-- Signed-in screens live under `src/routes/_authenticated/`; `/` only redirects to `/garden`.
+- The garden is the page in `public/rg/`, copied from claude.ai. Never edit, reformat or translate those files: newer versions are copied over them. Only two things there belong to this project: `lovable-runtime.js`, and the line in `index.html` that loads it first. Why: the owner develops the page elsewhere and brings it in whole.
+- `lovable-runtime.js` gives the page the services it has on claude.ai (`window.claude.use`). It talks only to `window.__garden`, made by `src/lib/garden-host.ts` in `src/routes/_authenticated/garden.tsx`.
+- Who may use the app stands in one place: the database function `public.is_allowed_owner()`, with the sign-up trigger beside it. The screens, `/api/ask`, every row policy and the file policies ask it. Never write the owner's address into code that reaches the browser. Why: the site's code is public, the address is not.
+- Documents are rows of `public.garden_docs`, kept letter for letter (`json`, not `jsonb`), saved through `garden_put` only.
+- Questions to Claude go through `src/routes/api/ask.ts` and `src/lib/claude.server.ts` only: through the Lovable AI Gateway or, when the owner has put `ANTHROPIC_API_KEY` into Secrets, straight to Anthropic. The owner asked for that second way. Failures are told as failures, never made-up answers, and neither questions nor answers are written to the log.
+- Grader pictures are in the private bucket `garden-files` and shown at `/_blob/<id>`, because the page asks for them there.
+- `/` only redirects to `/garden`. The tables `projects`, `sentences` and `criteria` belong to the first version of this app and are not used any more.

@@ -1,29 +1,35 @@
-# Welcome to your Lovable project
+# Rubric Garden
 
-This project was built with [Lovable](https://lovable.dev).
+A private workspace for writing grading rubrics, one criterion at a time. Only the owner can sign in.
 
-## Build with Lovable
+The garden itself is one page, in `public/rg/`. It is the same page as on claude.ai (Rubric Garden v6). This app around it
+adds the sign-in, keeps the projects in the app's own database, and passes questions on to Claude.
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+## Bringing in a newer version of the page
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+1. Copy the page's files over the ones in `public/rg/`. Leave `lovable-runtime.js` where it is.
+2. In the new `public/rg/index.html`, put this line right after `<meta charset="utf-8">`:
+   `<script src="lovable-runtime.js"></script>`
+3. Publish.
 
-## Development
+Nothing else has to change, and saved projects stay as they are.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Who pays for Claude's answers
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+- Without anything else, answers go through Lovable's built-in AI and use Lovable credits.
+- With a secret named `ANTHROPIC_API_KEY` (More, Secrets, Add secret, then publish), they go straight to Anthropic and are
+  billed there. On the garden's More tab the owner can switch between the two.
+- The model is set in `src/lib/claude-model.ts`.
 
-## Built with
+## What is where
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+| Part | File |
+| --- | --- |
+| The page's services on Lovable | `public/rg/lovable-runtime.js` |
+| What the page may ask of the app | `src/lib/garden-host.ts` |
+| The frame around the page | `src/routes/_authenticated/garden.tsx` |
+| Questions to Claude | `src/routes/api/ask.ts`, `src/lib/claude.server.ts` |
+| Grader pictures | `src/routes/[_]blob.$id.ts`, private bucket `garden-files` |
+| Documents and row rules | table `garden_docs`, functions `garden_put`, `garden_lock`, `is_allowed_owner` |
+
+Not here yet: the page's Google Drive, Docs and Sheets connection. On claude.ai it works.

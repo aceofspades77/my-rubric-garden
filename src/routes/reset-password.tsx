@@ -1,19 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { BrandMark } from "@/components/garden/Brand";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { GardenDoor } from "@/components/GardenDoor";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "New password · Rubric Garden" },
+      { title: "New password for Rubric Garden" },
       { name: "description", content: "Set a new password for Rubric Garden." },
-      { property: "og:title", content: "New password · Rubric Garden" },
+      { property: "og:title", content: "New password for Rubric Garden" },
       { property: "og:description", content: "Set a new password for Rubric Garden." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -59,45 +56,37 @@ function ResetPassword() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
-        <div className="flex items-center gap-3">
-          <BrandMark className="size-10 shrink-0" />
-          <p className="font-display text-xl">Rubric Garden</p>
-        </div>
-        <h1 className="mt-6 font-display text-2xl">Set a new password</h1>
-        {ready === null && <p className="mt-4 text-sm text-muted-foreground">Checking your link…</p>}
-        {ready === false && (
-          <p className="mt-4 text-sm">
-            This link is no longer good. <Link to="/auth" className="text-primary underline">Ask for a new one</Link>.
-          </p>
-        )}
-        {ready && (
-          <form onSubmit={submit} className="mt-4 space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="new-password">New password</Label>
-              <Input
-                id="new-password"
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                maxLength={200}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-            {error && (
-              <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                {error}
-              </p>
-            )}
-            <Button type="submit" className="w-full" disabled={busy}>
-              Save new password
-            </Button>
-          </form>
-        )}
-      </div>
-    </main>
+    <GardenDoor title="Set a new password">
+      {ready === null && <p className="say">Checking your link…</p>}
+      {ready === false && (
+        <p className="say">
+          This link no longer works. <Link to="/auth">Ask for a new one</Link>
+        </p>
+      )}
+      {ready && (
+        <form onSubmit={submit}>
+          <label>
+            New password
+            <input
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              maxLength={200}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          {error && (
+            <p role="alert" className="say bad">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="main" disabled={busy}>
+            Save new password
+          </button>
+        </form>
+      )}
+    </GardenDoor>
   );
 }

@@ -1,0 +1,329 @@
+/* Rubric Garden: the lime glass look (chosen 2026-12-30). A style layer of its own: every rule starts with html.lime, so taking the class off <html> brings the old look back.
+   Colors: aqua #7bf3fc, mint #98f5c8, lime #d2fb55, dark teal #052226. Dark glass panels float on a gradient; long text sits on the glass, headings straight on the gradient.
+   1 tokens  2 page and header  3 dock  4 glass  5 controls  6 text and marks  7 the tabs  8 dialogs  9 small screens and preferences.
+   The behaviour that goes with it (dock, More, radar, headings) is in look.js. */
+
+/* ===== 1 tokens. On the gradient text is dark; inside glass the same names mean light ===== */
+html.lime{
+  --lg-dark:#052226; --lg-line:rgba(226,255,243,.2); --lg-dockh:76px; --lg-pad:clamp(16px,3vw,40px);
+  --lg-bg:radial-gradient(70% 70% at 29% 0%,rgba(123,243,252,.7),rgba(123,243,252,0)),linear-gradient(148deg,#a6f7ab,#90f5d7,#a1f6b5,#b0f898,#baf982,#ccfb63,#d0f84c,#beee45,#b2e438);
+  --lg-bright:linear-gradient(110deg,#7bf3fc,#98f5c8 42%,#d2fb55);
+  --lg-glass:linear-gradient(170deg,rgba(0,42,54,.62),rgba(0,34,45,.645) 55%,rgba(0,28,38,.665));
+  --lg-tint:hue-rotate(16deg) saturate(1.25);
+  --lg-rim:inset 0 0 0 1px rgba(236,255,247,.42),inset 0 2px 1px rgba(255,255,255,.7),inset 0 -2px 1px rgba(230,255,160,.4),inset 0 10px 12px -10px rgba(255,255,255,.36),inset 0 0 16px rgba(205,255,238,.15);
+  --lg-pop:var(--lg-rim),0 1px 2px rgba(5,34,38,.3),0 10px 18px rgba(5,34,38,.28),0 28px 48px -6px rgba(5,34,38,.4),0 62px 92px -20px rgba(5,34,38,.52);
+  --lg-pop2:var(--lg-rim),0 1px 2px rgba(5,34,38,.3),0 10px 18px rgba(5,34,38,.28),0 20px 30px -10px rgba(5,34,38,.34);
+  --lg-well:rgba(3,25,28,.72); --lg-field:rgba(3,25,28,.2); --lg-chip:rgba(3,25,28,.34); --lg-dockbg:linear-gradient(180deg,rgba(0,46,58,.68),rgba(0,28,38,.74));
+  --topH:14px!important; --topPin:0px!important;
+}
+/* the page's own names, on the gradient. */
+html.lime{
+  --bg:transparent; --surface:transparent; --ink:#052226; --ink2:#0a2c31; --line:rgba(5,34,38,.24); --accent:#052226; --accent-soft:rgba(5,34,38,.12); --accent-deep:#052226;
+  --btn:#052226; --btn-ink:#fff; --soft:rgba(5,34,38,.12); --soft-hi:rgba(5,34,38,.2); --soft-rim:rgba(5,34,38,.16); --well:rgba(255,255,255,.34); --well-line:rgba(5,34,38,.5); --hold:#1b484c; --track:rgba(5,34,38,.18); --fill:#052226; --lg-dis:rgba(5,34,38,.1);
+  --ex:#74f0fb; --im:#d2fb55; --ta:#4fdcae; --ng:#fdfffe;
+  --ex-bg:rgba(116,240,251,.15); --im-bg:rgba(210,251,85,.15); --ta-bg:rgba(79,220,174,.18); --ng-bg:rgba(230,255,148,.13);
+  --ex-ink:#052226; --im-ink:#052226; --ta-ink:#052226; --ng-ink:#052226;
+  --sky:rgba(255,255,255,.08); --butter:rgba(230,255,148,.13); --butter-ink:#052226; --gold:var(--lg-bright);
+  --display:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif; --body:var(--display);
+  --r:32px; --shadow:none; --glass:transparent; --glass-hi:transparent; --blur:none; --edge:0 solid transparent; --lift:none;
+  color:var(--ink); color-scheme:light;
+}
+/* everything that is glass, and what floats over it */
+html.lime :is(.card,.tile,.tablewrap,.guide,.rcard,.mbox,#fcBox,#picPop,#itPop,#toast,.grp,.selbox,.lkcard,.lktile,.lkpanel,.wfband,.itband,.mapbox,.maptip,.dtile,#tabs,#fcBtn,#landing .way,.pjs,.chgs>.chg,.sl-wrap,.s.on,.choosebar,.mleg,.istat,.tsteps,.isteps,.chside .card,.glass){
+  --ink:#fff; --ink2:#f0f9f6; --line:rgba(226,255,243,.2); --accent:#98f5c8; --accent-soft:rgba(255,255,255,.1); --accent-deep:#fff;
+  --btn:var(--lg-bright); --btn-ink:#052226; --soft:rgba(255,255,255,.045); --soft-hi:rgba(255,255,255,.12); --soft-rim:rgba(236,255,247,.36); --well:var(--lg-well); --well-line:#5f8583; --hold:#a9c4bf; --track:rgba(255,255,255,.2); --fill:#a8f7a6; --lg-dis:rgba(3,25,28,.24);
+  --sky:rgba(3,25,28,.2); --butter:rgba(3,25,28,.24); --ex-bg:rgba(0,60,72,.42); --im-bg:rgba(36,58,8,.42); --ta-bg:rgba(0,66,54,.42); --ng-bg:rgba(3,25,28,.3);
+  --ex-ink:#c4faff; --im-ink:#eaffb0; --ta-ink:#d6fff3; --ng-ink:#e6ff94; --butter-ink:#e6ff94;
+  color:var(--ink); color-scheme:dark; scrollbar-color:rgba(226,255,243,.42) transparent;
+}
+/* cards of the page that stand straight on the gradient in this look: the dark text again */
+html.lime :is(#pjCard,#paneL,#paneR>.selbox,.lkbare){
+  --ink:#052226; --ink2:#0a2c31; --line:rgba(5,34,38,.24); --accent:#052226; --accent-soft:rgba(5,34,38,.12); --accent-deep:#052226; --btn:#052226; --btn-ink:#fff; --soft:rgba(5,34,38,.12); --soft-hi:rgba(5,34,38,.2); --soft-rim:rgba(5,34,38,.16); --well:rgba(255,255,255,.34); --well-line:rgba(5,34,38,.5); --hold:#1b484c; --track:rgba(5,34,38,.18); --fill:#052226; --lg-dis:rgba(5,34,38,.1); --ex-ink:#052226; --im-ink:#052226; --ta-ink:#052226; --ng-ink:#052226; --butter-ink:#052226;
+  color:var(--ink); color-scheme:light;
+}
+
+/* ===== 2 page and header ===== */
+html.lime{background:#b0f898}
+html.lime body{background:none;color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased;min-height:100vh}
+html.lime body::before,html.lime body.wfmode::before,html.lime body.itmode::before{content:"";position:fixed;inset:0;height:100vh;height:100lvh;z-index:-1;opacity:1;transition:none;pointer-events:none;background:var(--lg-bg)}
+html.lime #glow{display:none}
+html.lime :is(h1,h2,h3,h4){letter-spacing:-.01em;font-weight:700;color:inherit}
+html.lime h2{font-size:1.16rem;flex-wrap:wrap} html.lime h3{font-size:1.05rem} html.lime h4{font-size:.95rem;color:var(--ink2)}
+html.lime :focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px #052226;border-radius:12px}
+html.lime .top{position:relative;z-index:30;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:none;padding:14px var(--lg-pad) 6px}
+html.lime .top.min{padding-top:14px} html.lime .top.min .topr{display:flex}
+html.lime .topr{flex-wrap:nowrap;gap:12px;min-height:44px}
+html.lime #prog,html.lime #barTog,html.lime #gardenBack,html.lime #tabInk,html.lime #projNew,html.lime #projDel,html.lime .top #switchFlow,html.lime .top .fsb,html.lime .top #cuBtn{display:none!important}
+html.lime .brand{display:flex;align-items:center;gap:12px;font-size:.8947rem;font-weight:600;letter-spacing:0;color:var(--ink);min-width:0;flex:none}
+html.lime .brand svg{width:28px;height:28px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;filter:none}
+html.lime .brand span,html.lime body.wfmode .brand span,html.lime body.itmode .brand span{line-height:1.4737rem;margin:0;align-self:center;background:none;color:var(--ink);-webkit-background-clip:border-box;background-clip:border-box}
+html.lime .proj{margin-left:auto;flex:0 1 auto;flex-wrap:nowrap}
+html.lime #projSel{field-sizing:content;background-color:transparent;border:0;box-shadow:none;border-radius:22px;min-height:44px;padding:0 34px 0 14px;font-size:.8421rem;font-weight:500;max-width:22rem;color:var(--ink);background-position:right 13px center;background-size:11px auto}
+html.lime #projSel:hover{background-color:var(--soft)}
+html.lime .tabrow{display:contents}
+html.lime .toolsr{display:contents}
+html.lime #saveState,html.lime .itSave{font-size:.7368rem;color:var(--ink2);position:static}
+
+/* ===== 3 the dock: the page's own tab row, moved to the bottom edge ===== */
+html.lime #tabs{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;box-sizing:border-box;width:min(640px,calc(100vw - 24px));height:var(--lg-dockh);border-radius:38px;padding:0 6px;gap:0;display:flex;overflow:hidden;flex:none;
+  background:var(--lg-dockbg);-webkit-backdrop-filter:blur(16px) var(--lg-tint);backdrop-filter:blur(16px) var(--lg-tint);box-shadow:var(--lg-pop);transition:none}
+html.lime #tabs button{display:none}
+html.lime #tabs button,html.lime #tabs button:not(.wf),html.lime #tabs button.wf.wf:not(.on),html.lime body.wfmode #tabs button:not(.wf),html.lime #tabs button.on,html.lime #tabs button.wf.on{flex:1 1 0;top:0;min-width:0;max-width:none;opacity:1;pointer-events:auto;position:relative;z-index:1;margin:0;padding:0;border:0;border-radius:30px;background:none;box-shadow:none;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:clamp(12px,.6842rem,15px);line-height:1.25;font-weight:500;color:#f0f9f6;overflow:visible;transition:color .22s}
+html.lime #tabs button.lkd{display:flex} html.lime #tabs button.lkd.lkon,html.lime body #tabs button.lkd.lkd.lkon{color:#052226}
+html.lime #tabs button:hover{background:none;color:#fff} html.lime #tabs button.lkon:hover{color:#052226}
+html.lime #tabs button svg.lki{width:24px;height:24px;flex:none;display:block}
+html.lime #tabs button .stepn,html.lime #tabs button #tabRubricN,html.lime #tabs button #tabLibN,html.lime #tabs button .wff,html.lime #tabs button .wfl{display:none!important}
+html.lime #tabs button:focus-visible{outline-offset:-7px;box-shadow:none;border-radius:32px}
+html.lime #lkInk{position:absolute;z-index:0;top:6px;bottom:6px;left:0;width:0;border-radius:30px;background:var(--lg-bright);transition:transform .42s cubic-bezier(.3,1.15,.45,1),width .42s cubic-bezier(.3,1.15,.45,1);pointer-events:none}
+html.lime #lkInk::after{content:"";position:absolute;inset:0;border-radius:inherit;background-image:radial-gradient(rgba(5,34,38,.2) 1px,transparent 1.4px);background-size:8px 8px;-webkit-mask-image:radial-gradient(60% 60% at 50% 100%,#000 0%,transparent 100%);mask-image:radial-gradient(60% 60% at 50% 100%,#000 0%,transparent 100%)}
+html.lime body.manager #tabs{width:min(300px,calc(100vw - 24px))} html.lime body.manager #tabs button.lkd{display:flex!important}
+html.lime body.landing #tabs{display:none}
+
+/* ===== 4 glass ===== */
+html.lime main{--w:1160px;max-width:none;overflow-x:clip;padding:18px max(var(--lg-pad),calc((100% - var(--w))/2)) 150px}
+html.lime main[data-w="s"]{--w:1000px} html.lime main[data-w="l"]{--w:1400px}
+html.lime :is(.card,.tile,.tablewrap,.guide,.rcard,.wfband,.itband,.mapbox,.dtile,.lkcard,.lktile,.lkpanel,.sl-wrap,.glass){background:var(--lg-glass);-webkit-backdrop-filter:var(--lg-tint);backdrop-filter:var(--lg-tint);border:0;box-shadow:var(--lg-pop);border-radius:32px}
+html.lime .card{padding:26px 30px 28px}
+html.lime :is(.tile,.rcard,.lktile,.dtile){border-radius:26px;box-shadow:var(--lg-pop2)}
+html.lime main>section>:is(.card,.grid2,.tiles,.tip,.tablewrap,.chgs){margin-bottom:24px}
+html.lime .grid2{gap:24px}
+/* glass inside glass is only a lighter field */
+html.lime :is(.card,.mbox,.grp,.lkpanel) :is(.card,.tile,.tablewrap,.guide,.rcard,.dtile,.mapbox,.sl-wrap){background:var(--lg-field);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px rgba(236,255,247,.22);border-radius:22px}
+html.lime :is(.file,.idea,.chg,.ver,.setstat,.kb,.later,.cuSee,.itile,.isub,.iai,.ttile,.tcard,.sg,.qn,.rn-card,.rn-q,.pmc,.dm-group,.dm-detail,.chitem,.chhit,.ldiff,.ifb,.dprompt,.lkfield),html.lime .judg li,html.lime .watch li,html.lime .needs li,html.lime .fblist li,html.lime .mstat span,html.lime .ctr .pair div{background:var(--lg-field);border:0;box-shadow:inset 0 0 0 1px rgba(236,255,247,.22);border-radius:20px;color:var(--ink)}
+
+/* ===== 5 controls ===== */
+html.lime .btn{background:var(--btn);color:var(--btn-ink);border:0;border-radius:26px;box-shadow:none;text-shadow:none;font-weight:600;min-height:48px;padding:11px 22px;line-height:1.3;justify-content:center;transition:transform .15s,filter .15s,background .15s;isolation:auto;overflow:visible}
+html.lime .btn::before,html.lime .btn::after,html.lime .pill.on::before,html.lime .pill.on::after,html.lime .segc button.on::before{content:none}
+html.lime .btn:hover{background:var(--btn);filter:brightness(1.06)} html.lime .btn:active{transform:scale(.97);box-shadow:none}
+html.lime .btn.sm{min-height:44px;padding:8px 18px;font-size:.9rem;border-radius:22px}
+html.lime .btn:is(.ghost,.danger,.b-Explicit,.b-Implicit,.b-Taste,.b-neg,.add,.yes,.no,.clb),html.lime :is(.pill,.xadd),html.lime .chchip,html.lime .mtools button{background:var(--soft);color:var(--ink);border:0;box-shadow:inset 0 0 0 1px var(--soft-rim)}
+html.lime .btn:is(.ghost,.danger,.b-Explicit,.b-Implicit,.b-Taste,.b-neg,.add,.yes,.no,.clb):hover,html.lime .pill:hover,html.lime .xadd:hover,html.lime .mtools button:hover,html.lime button.chchip:hover{background:var(--soft-hi);filter:none}
+html.lime .btn[disabled],html.lime .btn:disabled{opacity:1;filter:none;background:var(--lg-dis);color:var(--ink2);box-shadow:none}
+html.lime .pill{font-weight:600;min-height:44px;padding:8px 18px;color:var(--ink)}
+html.lime .pill.on,html.lime .segc button.on{background:var(--btn);color:var(--btn-ink);box-shadow:none}
+html.lime .segc,html.lime .fsb{background:var(--lg-dis);border:0;box-shadow:inset 0 0 0 1px var(--soft-rim);border-radius:28px;padding:4px;overflow:visible}
+html.lime .segc button,html.lime .fsb button{background:none;border:0!important;border-radius:22px;min-height:40px;min-width:44px;font-weight:600;color:var(--ink)}
+html.lime .segc button:hover,html.lime .fsb button:hover{background:var(--soft-hi)} html.lime .segc button.on:hover{background:var(--btn)}
+html.lime .link{color:var(--ink);font-weight:500;text-decoration-color:currentColor;text-decoration-thickness:1px;text-underline-offset:4px}
+html.lime .icon{color:var(--ink2);width:44px;height:44px} html.lime .icon:hover{background:var(--soft-hi);color:var(--ink)}
+html.lime :is(.inp,.ptin),html.lime select,html.lime textarea,html.lime .pts input{background-color:var(--well);border:1px solid var(--well-line);box-shadow:none;color:var(--ink);border-radius:18px}
+html.lime .inp:focus,html.lime select:focus,html.lime textarea:focus{background-color:var(--well)} html.lime ::placeholder{color:var(--hold);opacity:1}
+html.lime textarea{padding:14px 18px} html.lime .pts input,html.lime .ptin{border-radius:12px;min-height:36px}
+html.lime textarea:disabled,html.lime .inp:disabled{background-color:rgba(3,25,28,.4);color:var(--ink2)}
+html.lime :is(select,select.inp,select:focus,select.inp:focus){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23052226' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;background-size:11px auto}
+html.lime :is(.card,.tile,.tablewrap,.guide,.rcard,.mbox,.grp,.selbox,.lkcard,.lkpanel,#fcBox,.glass) :is(select,select.inp,select:focus,select.inp:focus){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23f0f9f6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html.lime input[type=range]{-webkit-appearance:none;appearance:none;height:28px;background:none;cursor:pointer} html.lime input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--track)} html.lime input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+html.lime input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(3,25,28,.5)} html.lime input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff}
+html.lime main a:not(.btn),html.lime #modal a:not(.btn),html.lime #fcBox a{color:inherit;text-underline-offset:3px}
+html.lime option{background:#06282c;color:#fff}
+html.lime input[type=checkbox],html.lime input[type=radio]{accent-color:#98f5c8}
+
+/* ===== 6 text and marks ===== */
+html.lime :is(.hint,.gdef,.privacy,.refnote,.tiny,.tsub,.stale,.lab,.count,.facts,.rfacts,.from,.chkeys){color:var(--ink2)} html.lime :is(.hint,.gdef){font-size:.88rem;line-height:1.5} html.lime :is(.privacy,.refnote,.tiny,.tsub,.stale){font-size:.8rem}
+html.lime :is(.hint,.gdef,.privacy,.refnote,.tiny,.tsub):hover{color:var(--ink2)} html.lime main>section>.privacy{color:#052226;margin-top:34px} html.lime :is(.tstep,.istep)>.row .hint,html.lime main>section>.row .hint,html.lime #pjCard>.row .hint{color:#052226}
+html.lime :is(.tip,.errbox,.manual,.heads,.fbbox){background:var(--butter);border:0;box-shadow:inset 0 0 0 1px rgba(236,255,247,.22);color:var(--ink);border-radius:20px}
+html.lime .tip{background:var(--lg-field)} html.lime .errbox{box-shadow:inset 0 0 0 1.5px rgba(230,255,148,.6)} html.lime .choosebar{border:0;color:#fff;z-index:6;background:linear-gradient(180deg,rgba(0,46,58,.9),rgba(0,28,38,.93));box-shadow:var(--lg-pop2);border-radius:24px;padding:10px 14px 10px 20px}
+html.lime :is(.heads,.stale,.negtag){color:var(--ng-ink)}
+html.lime .pbar{background:var(--track);border:0;box-shadow:none;height:10px;border-radius:5px} html.lime .pbar.lg{height:10px;margin:12px 0} html.lime .pfill{background:var(--fill);box-shadow:none}
+html.lime .d.s-Explicit{background:radial-gradient(circle,#07282c 0 17%,transparent 19%),var(--ex)} html.lime .d.s-Implicit{background:radial-gradient(circle,#07282c 0 17%,transparent 19%),var(--im)} html.lime .d.s-Taste{background:radial-gradient(circle,#07282c 0 17%,transparent 19%),var(--ta)}
+html.lime .stchip,html.lime .badge,html.lime .mk,html.lime .ichip,html.lime .hit,html.lime .who,html.lime .dm-nh,html.lime .hl-chip{background:var(--lg-chip);color:var(--ink);border:0;box-shadow:inset 0 0 0 1px rgba(236,255,247,.18)}
+html.lime #toast{left:16px;right:16px;margin:0 auto;width:fit-content;max-width:min(44rem,calc(100vw - 32px));transform:translateY(1rem);border-radius:24px;padding:12px 22px;font-size:.8421rem;background:linear-gradient(180deg,rgba(0,46,58,.94),rgba(0,28,38,.96));color:#fff;border:0;box-shadow:var(--lg-pop2);bottom:calc(var(--lg-dockh) + 34px)}
+
+html.lime #toast.on{transform:none}
+
+/* ===== 8 dialogs ===== */
+html.lime #modal{background:rgba(5,34,38,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html.lime .mbox{background:linear-gradient(170deg,rgba(0,50,62,.93),rgba(0,32,42,.95));-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-radius:32px;box-shadow:var(--lg-pop);padding:26px 28px}
+
+/* ===== header parts ===== */
+html.lime #lkHome{flex:none;width:44px;height:44px;margin:-8px;padding:0;border:0;border-radius:22px;background:none;color:#052226;cursor:pointer;display:grid;place-items:center} html.lime #lkHome:hover{background:var(--soft)}
+html.lime .lkeye{fill:#d2fb55}
+html.lime .topr>.save{margin-left:auto;padding:0 4px;white-space:nowrap} html.lime .topr>.save+.proj{margin-left:0}
+html.lime .sdot{width:9px;height:9px;background:#5f8583} html.lime .save.ok .sdot{background:#0f6b4e} html.lime .save.warn{color:var(--ink);font-weight:600} html.lime .save.warn .sdot{background:#8a3b00}
+html.lime #earn{position:relative;flex:none;flex-wrap:nowrap;gap:7px;min-height:44px;padding:0 16px 0 12px;border:0;border-radius:22px;background:var(--soft);box-shadow:none} html.lime #earn:hover{background:var(--soft-hi)}
+html.lime #earn>div,html.lime #earn .eb{display:contents} html.lime #earn :is(.em,.er,.ef),html.lime #earn .eb button+button{display:none}
+html.lime #earn .et{order:2;font-size:.7895rem;font-weight:500}
+html.lime #earn .eb button:first-child{order:1;width:18px;height:18px;padding:0;border:0;border-radius:22px;background:none;box-shadow:none;font-size:0;color:#052226}
+html.lime #earn .eb button:first-child::before{content:"";display:block;width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M8 5.500l11 6.500-11 6.500z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M8 5.500l11 6.500-11 6.500z'/%3E%3C/svg%3E") center/contain no-repeat}
+html.lime #earn.run .eb button:first-child::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M9 6v12M15 6v12'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M9 6v12M15 6v12'/%3E%3C/svg%3E")}
+html.lime #earn .eb button:first-child::after{content:"";position:absolute;inset:0;border-radius:22px;cursor:pointer} html.lime #earn .eb button:first-child:focus-visible{outline:none;box-shadow:none} html.lime #earn .eb button:first-child:focus-visible::after{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px #052226}
+html.lime #tabs .lkic{display:block;line-height:0} html.lime #tabs .lkl{white-space:nowrap} 
+html.lime :is(#driveBar,#exBanner){max-width:1160px;width:calc(100% - 2*var(--lg-pad));margin:8px auto 6px;background:var(--soft);border:0;box-shadow:none;color:var(--ink);padding:12px 20px;font-size:.88rem;border-radius:24px}
+html.lime #driveBar{display:flex;flex-wrap:nowrap;align-items:center;gap:10px 24px} html.lime #driveBar>span:first-child{flex:1 1 auto;min-width:0} html.lime #driveBar .row{margin:0;flex:none;flex-wrap:nowrap}
+
+/* ===== headings ===== */
+html.lime #lkHead{margin:0 0 22px} html.lime #lkHead h1{font-size:1.8947rem;line-height:1.14;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere} html.lime #lkHead p{margin:5px 0 0;font-size:.8421rem;line-height:1.2105rem;color:#1b484c;max-width:70ch}
+html.lime .lkback{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-6px 0 6px -6px;padding:0 12px 0 4px;border:0;border-radius:22px;background:none;font-size:.8421rem;font-weight:500;color:#0a2c31;cursor:pointer} html.lime .lkback:hover{background:var(--soft)}
+html.lime .lkic{display:inline-flex;flex:none;line-height:0}
+
+/* ===== the radar card ===== */
+html.lime .lkcard{border-radius:40px;padding:18px;display:flex;gap:20px 40px;align-items:stretch;margin-bottom:24px}
+html.lime .lkrad{flex:none;align-self:center;position:relative;width:420px;max-width:100%;aspect-ratio:320/340;border-radius:26px;overflow:hidden;background:radial-gradient(62% 58% at 50% 50%,rgba(0,52,60,.74),rgba(0,30,38,.82) 62%,rgba(0,24,32,.86));box-shadow:inset 0 0 0 1px rgba(214,255,238,.2),inset 0 4px 18px rgba(0,0,0,.42)}
+html.lime .lkdraw{position:absolute;inset:0} html.lime .lkdraw svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+html.lime .lkw{position:absolute;inset:0;margin:0;padding:0;border:0;background:none;cursor:pointer;--a:24.9%;--b:75.1%} html.lime .lkw:focus-visible{outline:none;box-shadow:none}
+html.lime .lkw.w0{clip-path:polygon(50% 50%,34.6% var(--a),34.6% 0,65.4% 0,65.4% var(--a))} html.lime .lkw.w1{clip-path:polygon(50% 50%,65.4% var(--a),65.4% 0,100% 0,100% 50%)} html.lime .lkw.w2{clip-path:polygon(50% 50%,100% 50%,100% 100%,65.4% 100%,65.4% var(--b))}
+html.lime .lkw.w3{clip-path:polygon(50% 50%,65.4% var(--b),65.4% 100%,34.6% 100%,34.6% var(--b))} html.lime .lkw.w4{clip-path:polygon(50% 50%,34.6% var(--b),34.6% 100%,0 100%,0 50%)} html.lime .lkw.w5{clip-path:polygon(50% 50%,0 50%,0 0,34.6% 0,34.6% var(--a))}
+html.lime .lklab{position:absolute;pointer-events:none;border-radius:20px;background:rgba(4,30,34,.74);color:#fff;font-size:clamp(13px,.8421rem,18px);line-height:1.3;font-weight:600;text-align:center;white-space:nowrap;padding:6px 14px;box-shadow:inset 0 0 0 1px rgba(214,255,238,.17);transition:background .2s} html.lime .lklab b{display:block;font-weight:500;color:#f0f9f6}
+html.lime .lklab.on{background:var(--lg-bright);color:#052226;box-shadow:0 6px 18px rgba(3,25,28,.5)} html.lime .lklab.on b{color:#0b3034} html.lime .lkw:hover+.lklab:not(.on){background:rgba(20,66,70,.92)} html.lime .lkw:focus-visible+.lklab{outline:3px solid #fff;outline-offset:2px}
+html.lime .l0{left:50%;top:1.4%;transform:translateX(-50%)} html.lime .l1{right:2.5%;top:10.5%} html.lime .l2{right:2.5%;bottom:10.5%} html.lime .l3{left:50%;bottom:1.4%;transform:translateX(-50%)} html.lime .l4{left:2.5%;bottom:10.5%} html.lime .l5{left:2.5%;top:10.5%}
+html.lime .lkinfo{flex:1;min-width:0;padding:4px 14px 10px 6px;display:flex;flex-direction:column;justify-content:center;gap:24px} html.lime .lkinfo h1{font-size:clamp(1.68rem,3.6vw,2.42rem);line-height:1.12;letter-spacing:-.02em;margin:0 0 8px;overflow-wrap:anywhere} html.lime .lkinfo p{margin:0;font-size:.8947rem;line-height:1.3684rem;color:#f6fcfa} html.lime .lkinfo p.lklead{font-size:.9474rem;line-height:1.4211rem}
+html.lime .lkpart{display:flex;flex-direction:column;gap:11px} html.lime .lkpart h2{margin:0;font-size:1.1579rem;line-height:1.4737rem} html.lime .lkgo{display:flex;flex-wrap:wrap;gap:12px}
+html.lime .lkseg{display:flex;gap:6px} html.lime .lkseg span{flex:1;min-width:0;height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden} html.lime .lkseg span.on,html.lime .lkseg i{background:#a8f7a6} html.lime .lkseg i{display:block;height:100%;border-radius:4px;min-width:3px}
+
+/* ===== the project's tiles ===== */
+html.lime #pjCard{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;padding:0;border-radius:0;display:flex;flex-direction:column;gap:16px} html.lime #pjCard .pjnext{display:none}
+html.lime #pjCard>.row{order:9;margin:0!important} 
+html.lime .pjbox{border:0;background:none;padding:0;margin:0;border-radius:0;display:flex;flex-direction:column;gap:16px} html.lime .pjtab{display:none}
+html.lime .pjmap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0} html.lime .pjside{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0;padding:0;border:0}
+html.lime .pjs,html.lime .pjs.has,html.lime .pjs.next{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;align-content:center;gap:0 16px;min-height:88px;padding:14px 20px;margin:0;border:0;border-radius:26px;text-align:left;font-size:.9474rem;line-height:1.3158rem;background:var(--lg-glass);-webkit-backdrop-filter:var(--lg-tint);backdrop-filter:var(--lg-tint);box-shadow:var(--lg-pop2);color:#fff;cursor:pointer;transition:transform .2s,box-shadow .2s;overflow:visible}
+html.lime .pjs:hover{transform:translateY(-4px)} html.lime .pjs::before,html.lime .pjmap .pjs+.pjs::before{content:none} html.lime .pjs .lkic:first-child{grid-column:1;grid-row:1/3} html.lime .pjs .lkic:last-child{grid-column:3;grid-row:1/3}
+html.lime .pjs b{grid-column:2;font-weight:600;font-size:.9474rem;line-height:1.3158rem;color:#fff;display:block} html.lime .pjs b i{color:#c6ffc0;font-style:normal;margin-left:6px} html.lime .pjs .n{grid-column:2;font-size:.7895rem;line-height:1.1053rem;color:#f0f9f6;overflow-wrap:anywhere}
+html.lime .pjs .go{position:absolute;top:-9px;left:20px;right:auto;background:var(--lg-bright);color:#052226;border:0;border-radius:12px;padding:2px 11px;font-size:.6842rem;line-height:.9474rem;font-weight:600;box-shadow:0 4px 10px rgba(5,34,38,.35)}
+html.lime .pjside .pjs{min-height:76px;padding:12px 18px;gap:0 12px} html.lime .pjside .pjs b{font-size:.8421rem;line-height:1.1579rem;overflow-wrap:anywhere} html.lime .pjside .pjs .n{font-size:.7368rem;line-height:1rem} html.lime .pjside .pjs .lkic:last-child{display:none}
+
+/* ===== More ===== */
+html.lime .lkmore{columns:2;column-gap:18px} html.lime .lkpanel{padding:20px 32px 18px} html.lime .lkmore .lkpanel{break-inside:avoid;margin:0 0 18px;-webkit-column-break-inside:avoid} html.lime .lkmore h2{font-size:.7895rem;line-height:1.0526rem;font-weight:600;color:#f6fcfa;margin:0 0 4px}
+html.lime .lkrow{width:100%;min-height:60px;display:flex;align-items:center;gap:14px;padding:8px 12px;margin:0 -12px;width:calc(100% + 24px);border:0;border-radius:18px;background:none;color:#fff;text-align:left;cursor:pointer} html.lime button.lkrow:hover{background:rgba(255,255,255,.08)}
+html.lime .lkt{flex:1;min-width:0;display:block} html.lime .lkt b{display:block;font-size:.9474rem;line-height:1.3158rem;font-weight:600} html.lime .lkt small{display:block;font-size:.7895rem;line-height:1.1053rem;color:#f0f9f6;overflow-wrap:anywhere} html.lime .lksize{cursor:default}
+
+/* ===== points for each sentence ===== */
+html.lime #lkChart{padding:26px 24px 16px;margin-bottom:24px} html.lime .lkcols{display:flex;align-items:flex-end;gap:16px;min-height:206px;overflow-x:auto;padding:2px 4px 6px} html.lime .lkcol:first-child{margin-left:auto} html.lime .lkcol:last-child{margin-right:auto}
+html.lime .lkcol{flex:0 0 64px;min-width:44px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;border:0;border-radius:14px;background:none;color:#fff;font:inherit} html.lime button.lkcol{cursor:pointer} html.lime button.lkcol:hover{background:rgba(255,255,255,.08)}
+html.lime .lkcols i{display:block;width:calc(100% - 4px);border-radius:3px;background:rgba(255,255,255,.14)} html.lime .lkcols.unit i,html.lime .lkcols i.none{height:14px} html.lime .lkcols i.s-Explicit{background:var(--ex)} html.lime .lkcols i.s-Implicit{background:var(--im)} html.lime .lkcols i.s-Taste{background:var(--ta)}
+html.lime .lksum{font-size:.8421rem;line-height:1.1579rem;color:#f6fcfa} html.lime .lkno{font-size:.7895rem;line-height:1.0526rem;color:#f0f9f6;margin-top:4px} html.lime .lkkey{display:flex;justify-content:center;gap:20px;font-size:.7368rem;padding-top:12px;color:#f6fcfa}
+
+/* ===== projects and timer dialogs ===== */
+html.lime .lkplist{display:grid;gap:4px;margin:10px -12px 0;max-height:52vh;overflow:auto} html.lime .lkprow{display:flex;align-items:center;gap:8px;border-radius:20px;padding:0 10px 0 0;flex-wrap:wrap} html.lime .lkprow.on{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(236,255,247,.22);padding:4px 10px 4px 0} html.lime .lkpn{flex:1 1 12rem;min-width:0;min-height:56px;padding:8px 14px;border:0;border-radius:20px;background:none;color:#fff;text-align:left;cursor:pointer} html.lime .lkpn:hover{background:rgba(255,255,255,.08)} html.lime .lkpn b{display:block;font-weight:600;font-size:.9474rem;line-height:1.2632rem;overflow-wrap:anywhere} html.lime .lkpn small{font-size:.7895rem;color:#f0f9f6}
+html.lime .lktimer{text-align:center} html.lime .lktimer h2{justify-content:center} html.lime .lkclock{font-size:2.9474rem;line-height:1.15;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:8px} html.lime .lkmoney{font-size:.9474rem;color:#f6fcfa} html.lime .lktimer .mrow{justify-content:center} html.lime .lkfl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;color:#a8f7a6;margin-top:10px} html.lime .lkfl span{color:#f0f9f6;font-size:.7895rem;margin-left:6px}
+
+/* ===== 7a Draft: sentences stand on the gradient, the picked one becomes a glass tile, the ideas are one panel ===== */
+html.lime .draft{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px 26px}
+html.lime #paneL{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-radius:0;padding:0 30px 40px;margin:0 -30px;display:flex;flex-direction:column;gap:4px;top:8px;max-height:calc(100vh - 130px);scrollbar-color:rgba(5,34,38,.35) transparent}
+html.lime #paneL .legend{display:none} html.lime #paneL .srcs{gap:8px;margin-bottom:8px} html.lime #paneL .srcs:not(:has(.pill+.pill)){display:none}
+html.lime #sents{display:flex;flex-direction:column;gap:4px;line-height:1.5;font-size:1rem} html.lime .blk,html.lime .blk.gap{display:contents}
+html.lime .s,html.lime .s.has,html.lime .s.seen{display:block;padding:14px 18px;border-radius:22px;background:none;text-decoration:none;font-size:1rem;line-height:1.5263rem;font-weight:500;color:var(--ink);transition:background .15s} html.lime .s:hover{background:var(--soft)} html.lime .s sup.n{display:none}
+html.lime .s.on,html.lime .s.on.has{background:var(--lg-glass);-webkit-backdrop-filter:var(--lg-tint);backdrop-filter:var(--lg-tint);box-shadow:var(--lg-pop2);color:#fff;text-decoration:none}
+html.lime .s:focus-visible{border-radius:22px}
+html.lime .lkrows{display:flex;align-items:center;gap:5px;margin-top:8px;font-style:normal;font-size:.7368rem;line-height:1.0526rem;font-weight:400;color:var(--ink2)} html.lime .lkrows::after{content:attr(data-rows);padding-left:2px} html.lime .lkrows i{width:18px;height:8px;border-radius:3px;background:#0f4347} html.lime .s.on .lkrows i.s-Explicit{background:var(--ex)} html.lime .s.on .lkrows i.s-Implicit{background:var(--im)} html.lime .s.on .lkrows i.s-Taste{background:var(--ta)}
+html.lime .pane.right{gap:20px} html.lime #paneR>.selbox{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;padding:0 4px;border-radius:0} html.lime #paneR>.selbox .row{margin-top:4px} html.lime .selbox .eyebrow{font-size:.7895rem;font-weight:500;letter-spacing:0;text-transform:none;color:var(--ink2)} html.lime #paneR>.selbox blockquote:only-of-type{display:none}
+html.lime blockquote{background:var(--soft);border:0;border-radius:18px;color:inherit;box-shadow:none}
+html.lime .grp,html.lime .g-Explicit,html.lime .g-Implicit,html.lime .g-Taste{background:var(--lg-glass);-webkit-backdrop-filter:var(--lg-tint);backdrop-filter:var(--lg-tint);border:0;border-radius:32px;box-shadow:var(--lg-pop);padding:22px 28px 14px}
+html.lime .grp h3 small,html.lime .gname small{color:var(--ink2);font-weight:400} html.lime .gn,html.lime .grp .gn{background:var(--lg-chip);color:#fff}
+html.lime .grp .idea,html.lime .grp .idea:not(.neg),html.lime .idea.neg{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:16px 0} html.lime .grp .idea:last-child{border-bottom:0} html.lime .idea.added{box-shadow:none}
+html.lime .kbh{flex-wrap:wrap} html.lime .cards{gap:0} html.lime .idea{display:flex;flex-direction:column} html.lime textarea.itext{order:-1;margin-bottom:8px!important} html.lime .ihead{margin:0 0 4px;gap:8px 12px} html.lime textarea.itext{background:none;border-color:transparent;font-size:.9474rem;line-height:1.4211rem;font-weight:500;padding:4px 10px;margin:0 -10px;width:calc(100% + 20px);border-radius:14px} html.lime textarea.itext:hover{border-color:var(--well-line)} html.lime textarea.itext:focus{border-color:var(--well-line);background-color:var(--well)}
+html.lime :is(.why,.chkl){font-size:.7895rem;line-height:1.1579rem;color:var(--ink2)} html.lime :is(.why,.chkl) b{color:var(--ink);font-weight:600}
+html.lime select.tsel{background-color:var(--lg-field);border:0;box-shadow:inset 0 0 0 1px rgba(236,255,247,.3);border-radius:18px;min-height:36px;font-weight:600;padding:4px 32px 4px 12px} html.lime .t-Explicit .tsel{color:var(--ex-ink)} html.lime .t-Implicit .tsel{color:var(--im-ink)} html.lime .t-Taste .tsel{color:var(--ta-ink)}
+html.lime .btn.add.done{background:none;box-shadow:none} html.lime .negtag{background:var(--lg-chip)}
+html.lime .gcard{background:var(--lg-field);box-shadow:inset 0 0 0 1px rgba(236,255,247,.22)} html.lime .guide{padding:18px 26px} html.lime .guide summary{color:var(--ink);font-weight:600}
+html.lime .refshelf{background:rgba(5,34,38,.1);border:0;box-shadow:none;border-radius:22px} html.lime #paneL .refshelf{order:99;margin-top:12px} html.lime .refadd{background:none;border:1.5px dashed currentColor;border-radius:18px;color:inherit} html.lime .refitem{background:none;border:0}
+
+/* ===== 7b Load ===== */
+html.lime #tab-load .grid2{align-items:start} @media (min-width:900px){html.lime #tab-load textarea.big{min-height:24rem}}
+html.lime .step,html.lime .route .step,html.lime .route.rb .step{background:var(--lg-chip);color:#fff;border-radius:10px} html.lime .route.ra,html.lime .route.rb{border-top:0}
+html.lime .drop,html.lime .drop.over{background:none;border:1.5px dashed rgba(236,255,247,.6);border-radius:26px} html.lime .drop.over{background:rgba(255,255,255,.12)} html.lime .dropt{color:var(--ink)}
+html.lime .later.on{box-shadow:inset 0 0 0 1.5px #a8f7a6} html.lime .dlab{color:var(--ink)} html.lime .needs .must.no{color:var(--ink2)}
+html.lime .notes{border-top:1px solid var(--line)} html.lime .chips li{background:var(--lg-chip);border:0;color:var(--ink)} html.lime .wfile{color:var(--ng-ink);border-bottom-color:var(--line)} html.lime .wwhy{color:var(--ink2)} html.lime .quirks summary{background:var(--lg-chip);color:var(--ng-ink)} html.lime .working{color:var(--ink)} html.lime .spin{border-color:rgba(255,255,255,.25);border-top-color:#a8f7a6}
+
+/* ===== 7c My rubric, library, compare ===== */
+html.lime .tile.k-Explicit .tbig{color:var(--ex)} html.lime .tile.k-Implicit .tbig{color:var(--im)} html.lime .tile.k-Taste .tbig{color:#7fe8c4} html.lime .tile.k-neg .tbig{color:#fff} html.lime .tile[class*="k-"]{background-image:var(--lg-glass)}
+html.lime .tiles{gap:16px;grid-template-columns:repeat(auto-fit,minmax(7.3rem,1fr))} html.lime .tile.wide{grid-column:span 2} html.lime .tile{padding:16px 20px} html.lime .tbig{font-weight:700;letter-spacing:-.01em}
+html.lime .tablewrap{padding:6px 14px 10px} html.lime .rub th,html.lime .dif th,html.lime .dhead{background:none;color:var(--ink2);border-bottom:1px solid var(--line);font-weight:600} html.lime .rub td,html.lime .dif td,html.lime :is(.itw,.ttw,.hl-tbl) td{border-bottom:1px solid var(--line)} html.lime .rr.neg{background:none} html.lime .rub tr:last-child td{border-bottom:0} html.lime #tab-rubric .rub tr.rr{border-bottom-color:var(--line)}
+html.lime .rub td.num{border-left:0;position:relative;color:var(--ink2);padding-left:18px} html.lime .rub td.num::before{content:"";position:absolute;left:2px;top:14px;width:8px;height:8px;border-radius:50%;background:var(--ex)} html.lime .rr.t-Implicit td.num::before{background:var(--im)} html.lime .rr.t-Taste td.num::before{background:var(--ta)}
+html.lime textarea.rtext{border-color:transparent;padding:4px 10px;margin-left:-10px;border-radius:14px;background:none;font-size:.9474rem;line-height:1.4211rem} html.lime textarea.rtext:hover{border-color:var(--well-line);background:none} html.lime textarea.rtext:focus{border-color:var(--well-line);background-color:var(--well)}
+html.lime .rcard:hover{background:var(--lg-glass);transform:translateY(-3px)} html.lime .rcard{transition:transform .2s} html.lime .rdel:hover,html.lime .refx:hover{background:rgba(255,255,255,.16);color:#fff}
+html.lime .chg{border-left:0} html.lime section>.chgs>.chg{background:var(--lg-glass);-webkit-backdrop-filter:var(--lg-tint);backdrop-filter:var(--lg-tint);box-shadow:var(--lg-pop2);border-radius:26px;padding:18px 24px} html.lime :is(.chg.ok,.ver.cur){background:rgba(0,70,60,.3)} html.lime .okmark{color:#a8f7a6} html.lime .finbox{background:var(--lg-glass)}
+html.lime del,html.lime .dif .dx{background:rgba(66,22,8,.62);color:#ffe3cf;text-decoration-color:currentColor} html.lime ins,html.lime .ix{background:rgba(3,25,28,.62);color:#c6ffc0}
+html.lime .dif td.dn{background:rgba(3,25,28,.3);color:var(--ink2)} html.lime .dif td.del,html.lime .dif td.dn.del{background:rgba(120,52,20,.42);box-shadow:inset 4px 0 0 #ffb27d} html.lime .dif td.dc.del{box-shadow:none} html.lime .dif td.add,html.lime .dif td.dn.add{background:rgba(0,84,70,.5);box-shadow:inset 4px 0 0 #a8f7a6} html.lime .dif td.dc.add{box-shadow:none} html.lime .dif td.nil{background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 6px,transparent 6px 12px)} html.lime .dstat .p{color:#c6ffc0} html.lime .dstat .m,html.lime .dstat .e{color:var(--ng-ink)} html.lime .dif tr.fold td{background:rgba(3,25,28,.3)}
+html.lime .setstat.s-a,html.lime .setstat.s-b{color:var(--ink);background:var(--lg-field)}
+
+/* ===== 7d steps of the Lab and of a submission: one bar of glass, the open step is bright ===== */
+html.lime :is(.wfband,.itband){display:none}
+html.lime .tsteps,html.lime .isteps,html.lime #tab-iterate nav.tsteps{display:flex;flex-wrap:nowrap;gap:2px;overflow-x:auto;padding:5px;margin:0 0 24px;border-radius:30px;background:var(--lg-glass);-webkit-backdrop-filter:var(--lg-tint);backdrop-filter:var(--lg-tint);box-shadow:var(--lg-pop2);scrollbar-width:none}
+html.lime .tsteps button,html.lime .isteps button,html.lime #tab-intake .isteps button{flex:1 0 auto;justify-content:center;min-height:48px;padding:0 14px;border:0;border-radius:25px;background:none;box-shadow:none;color:#f6fcfa;font-size:.7895rem;font-weight:500} html.lime .tsteps button:hover,html.lime .isteps button:hover{background:rgba(255,255,255,.1)}
+@media (min-width:701px){html.lime .tsteps,html.lime .isteps,html.lime #tab-iterate nav.tsteps{flex-wrap:wrap;row-gap:2px} html.lime .tsteps button{padding:0 10px;font-size:.7368rem;gap:6px} html.lime .tsteps .tnum{min-width:21px;height:21px;font-size:.6316rem}}
+html.lime .tsteps button.on,html.lime .isteps button.on,html.lime #tab-intake .isteps button.on{background:var(--lg-bright);color:#052226;box-shadow:none;font-weight:600}
+html.lime .tnum,html.lime .inum,html.lime #tab-intake .inum{background:rgba(255,255,255,.14);color:inherit;border:0;min-width:24px;height:24px;font-size:.6842rem;font-weight:600} html.lime .on .tnum,html.lime .on .inum,html.lime #tab-intake .on .inum{background:rgba(5,34,38,.14);color:#052226} html.lime #tab-intake .inum.ok,html.lime .inum.ok{background:#a8f7a6;color:#052226} html.lime #tab-intake .inum.bad,html.lime .inum.bad{background:#fff;color:#052226}
+html.lime .tsteps .tnum,html.lime .isteps .inum{background:rgba(3,25,28,.42)!important;color:#fff!important} html.lime .tsteps .on .tnum,html.lime .isteps .on .inum{background:rgba(5,34,38,.16)!important;color:#052226!important} html.lime .isteps .inum.ok{background:#a8f7a6!important;color:#052226!important} html.lime .isteps .inum.bad{background:#fff!important;color:#052226!important}
+/* whose words: aqua and a solid edge are yours, lime and a dashed edge are Claude's */
+html.lime .who{padding:2px 10px;font-weight:600;font-size:.6842rem;line-height:.9474rem} html.lime .who.me{box-shadow:inset 0 0 0 1px #7bf3fc;color:#c4faff} html.lime :is(.who.cl,.who.bo){box-shadow:none;border:1px dashed #d2fb55;color:#eaffb0} html.lime .who.qrows{min-height:28px}
+html.lime .sg{border-left:4px solid #7bf3fc} html.lime .sg.cl{border-left:4px dashed #d2fb55} html.lime .sg.gone{opacity:1} html.lime .stx.cl{text-decoration-color:#d2fb55}
+html.lime :is(.sug,.clbox,.ctr){background:rgba(3,25,28,.26);border:1.5px dashed rgba(210,251,85,.75);border-radius:20px;color:#fff;padding:14px 18px} html.lime .sug .sb{background:rgba(3,25,28,.34);color:#fff;border-radius:14px;padding:10px 14px} html.lime .sug.done{opacity:1} html.lime .ctr .pair b{color:#eaffb0}
+html.lime :is(.qn,.iai){border-left:4px solid #b7cdc8} html.lime .qn.Major,html.lime .iai.high{border-left-color:#ffb27d} html.lime .qn .qe,html.lime .iai small{color:#d6fff3}
+html.lime .hit{padding:2px 10px;font-size:.6842rem;line-height:.9474rem;font-weight:600} html.lime .hit.yes{color:#c6ffc0} html.lime .hit.no{color:#ffd9bd} html.lime .hit.partial{color:#e6ff94} html.lime .spark i{background:#7bf3fc} html.lime .spark i.ok{background:#a8f7a6}
+html.lime .ttw td select,html.lime .ttw td .inp{background-position:right 10px center;border-radius:12px} html.lime .ttw td textarea,html.lime .itw td textarea,html.lime .ttw td textarea:hover,html.lime .itw td textarea:hover{background-color:transparent;border-color:transparent;padding:6px 8px;border-radius:12px} html.lime .ttw td textarea:hover,html.lime .itw td textarea:hover{border-color:var(--well-line)} html.lime .ttw td textarea:focus,html.lime .itw td textarea:focus{background-color:var(--well);border-color:var(--well-line)}
+html.lime .itw{background:var(--lg-field);border:0;box-shadow:inset 0 0 0 1px rgba(236,255,247,.2)} html.lime :is(.isent,.msent,.clog,.ofile){border-bottom-color:var(--line)} html.lime .ibar span:nth-child(2){background:var(--track)}
+html.lime .card.iverdict{background:var(--lg-glass)} html.lime .btn.yes.on{background:#a8f7a6;color:#052226;box-shadow:none} html.lime .btn.no.on{background:#ffb27d;color:#052226;box-shadow:none} html.lime .iflag{background:var(--lg-chip);color:#e6ff94} html.lime .iflag.info{color:#eaffb0} html.lime .iflag.cl{background:var(--lg-chip);border:1px dashed #d2fb55;color:#eaffb0} html.lime .itile.warn{background:var(--lg-field);box-shadow:inset 0 0 0 1.5px rgba(255,178,125,.7)}
+html.lime .msent .mt.hl span.tx{background:#ffe98a;color:#052226} html.lime .msent .mt.st span.tx{text-decoration-color:currentColor;color:var(--ink2)} html.lime .msent.qr{background:repeating-linear-gradient(135deg,rgba(3,25,28,.34) 0 10px,rgba(3,25,28,.18) 10px 20px);border-left:4px dashed #ffb27d} html.lime .msent.qr .mt span.tx{color:var(--ink2)} html.lime .msent.ct{background:rgba(3,25,28,.24);outline-color:#d2fb55}
+html.lime .mtools{gap:6px} html.lime .mtools button{min-height:32px;padding:4px 12px;font-size:.6842rem;font-weight:600;color:#f6fcfa} html.lime .mtools button[aria-pressed=true]{background:#a8f7a6;color:#052226;box-shadow:none} html.lime .mtools .b-hl[aria-pressed=true]{background:#ffe98a} html.lime .mtools .b-qr[aria-pressed=true]{background:#ffb27d}
+html.lime .itw td .inp.tby{border:1px dashed #d2fb55;background:rgba(3,25,28,.4);color:#eaffb0} html.lime #tab-intake .mleg{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;margin:6px 0;color:var(--ink2)}
+/* data map, holes and row notes */
+html.lime .dm-c-green{--k:#a8f7a6} html.lime .dm-c-purple{--k:#7bf3fc} html.lime .dm-c-yellow{--k:#ffe680} html.lime .dm-c-peach{--k:#ffb27d} html.lime .dm-c-grey{--k:#b7cdc8} html.lime .dm-code{background:rgba(3,25,28,.3);border:1px solid rgba(236,255,247,.24);box-shadow:inset 5px 0 0 var(--k);border-radius:14px;padding:10px 14px 10px 18px;color:#fff} html.lime .dm-code:hover{filter:none;background:rgba(3,25,28,.46)} html.lime .dm-code.dm-pk{border:2.5px solid #fff} html.lime .dm-code.dm-on{box-shadow:inset 5px 0 0 var(--k),0 0 0 3px #a8f7a6}
+html.lime .dm-sw{background:var(--k);border-color:var(--k)} html.lime .dm-sw.dm-pk{background:none;border:2.5px solid #fff} html.lime .dm-tick{background:#fff;color:#052226} html.lime .dm-undo{background:var(--lg-field);border:1.5px dashed #e6ff94;color:#fff}
+html.lime select.hl-st{background-color:var(--lg-chip);border:0;box-shadow:inset 0 0 0 1.5px var(--k,#b7cdc8);color:#fff;min-height:36px;padding:4px 30px 4px 14px;max-width:9rem} html.lime .hl-Have{--k:#a8f7a6} html.lime .hl-Check{--k:#ffe680} html.lime .hl-Missing{--k:#ffb27d} html.lime .hl-Decide{--k:#7bf3fc} html.lime .hl-chip{min-height:28px;padding:2px 10px} html.lime .hl-chip:hover{background:rgba(3,25,28,.5)} html.lime .hl-tbl tr.hl-cl>td:first-child{border-left-color:#d2fb55} html.lime .hl-tbl tr.hl-cl .hl-it{color:#eaffb0} html.lime .hl-tbl tr.hl-gone>td{background:var(--lg-field);color:#fff}
+html.lime .rn-bar{background:var(--track);border:0} html.lime .rn-bar i{background:#a8f7a6} html.lime .rn-card{border-left:4px solid #7bf3fc} html.lime .rn-card.rn-has{border-left-color:#a8f7a6} html.lime .rn-focus .rn-text{background:var(--lg-field)} html.lime .rn-q{border-left:4px solid #b7cdc8;border-radius:12px;padding:8px 14px}
+html.lime .pmc{border:0;padding:18px 20px} html.lime .pmc.owes{box-shadow:inset 0 0 0 1.5px #ffb27d} html.lime .pmc.done{box-shadow:inset 0 0 0 1.5px #a8f7a6} html.lime .pmc li.ok>b{color:#a8f7a6} html.lime .pmbar{background:var(--track)} html.lime .pmbar i{background:#a8f7a6} html.lime .pmsec{border-top-color:var(--line)} html.lime .pmnew{background:var(--lg-field);border:1.5px dashed #d2fb55;color:#fff;border-radius:20px}
+html.lime #itPop{background:linear-gradient(170deg,rgba(0,50,62,.96),rgba(0,32,42,.97));-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-radius:28px;box-shadow:var(--lg-pop);color:#fff} html.lime #itPop .prow{border-top-color:var(--line)} html.lime #itPop .prow .pt{border-left-color:#7bf3fc}
+html.lime #picPop{background:rgba(4,30,34,.95);border:0;box-shadow:var(--lg-pop2);-webkit-backdrop-filter:none;backdrop-filter:none} html.lime #picPop span{color:#f0f9f6}
+html.lime .istat{background:var(--lg-glass);-webkit-backdrop-filter:var(--lg-tint);backdrop-filter:var(--lg-tint);border:0;border-radius:24px;box-shadow:var(--lg-pop2);color:#fff;padding:14px 20px}
+html.lime main>section>.row{color:var(--ink)} html.lime main>section>.row .stchip{background:var(--soft);box-shadow:none;color:var(--ink)}
+
+/* ===== 7e chat ===== */
+html.lime #tab-chat .chwrap{gap:24px} html.lime .chside .card{box-shadow:var(--lg-pop2)} html.lime .chside{gap:16px} @media (min-width:981px){html.lime .chside{margin:-30px;padding:30px 30px 56px;scrollbar-color:rgba(5,34,38,.35) transparent;top:0;max-height:calc(100vh - 96px)}}
+html.lime .chcomp{background:var(--lg-well);border:1px solid var(--well-line);box-shadow:0 10px 24px rgba(3,25,28,.35);border-radius:26px;bottom:calc(var(--lg-dockh) + 30px);margin-right:0;padding:8px 8px 8px 18px} html.lime .chcomp textarea,html.lime .chcomp textarea:focus{background:none;border:0;padding:8px 0} html.lime .chcomp textarea:focus-visible{outline:none;box-shadow:none} html.lime .chcomp:focus-within{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px #052226}
+html.lime .chbub{background:rgba(0,80,66,.5);border:0;box-shadow:inset 0 0 0 1px rgba(236,255,247,.28);color:#fff} html.lime .chmsg.cl{background:var(--lg-field);border:0;box-shadow:inset 0 0 0 1px rgba(236,255,247,.22)}
+html.lime .chtext code{background:rgba(3,25,28,.5);color:#fff} html.lime .chtext pre{background:rgba(3,25,28,.82);color:#fff} html.lime .chtext th,html.lime .chtext td{border-color:var(--line)} html.lime .chtext th{background:rgba(255,255,255,.08)} html.lime .chtext hr{border-top-color:var(--line)}
+html.lime .chitem.on{background:rgba(3,25,28,.5)} html.lime .chitem:hover,html.lime .chhit:hover{background:rgba(3,25,28,.36)} html.lime .chsnip mark,html.lime mark{background:#d2fb55;color:#052226} html.lime .chchip{background:var(--lg-field)} html.lime .chchip.has{background:rgba(3,25,28,.42)} html.lime .chmsg.flash{outline-color:#fff}
+
+/* ===== 7f map and sheet ===== */
+html.lime .mapbox{border-radius:32px;box-shadow:var(--lg-pop2)} html.lime .mapbox::before{display:none} html.lime .maptip{background:rgba(4,30,34,.94);box-shadow:inset 0 0 0 1px rgba(236,255,247,.3);color:#fff} html.lime .mapgrid .mleg{color:#fff;background:var(--lg-glass);-webkit-backdrop-filter:var(--lg-tint);backdrop-filter:var(--lg-tint);box-shadow:var(--lg-pop2);border-radius:24px;padding:12px 20px;margin-top:16px} html.lime .mgrp{border-top:1px solid var(--line)} html.lime .mgrp .gn{background:var(--lg-chip)} html.lime #mapSide .eyebrow{text-transform:none;letter-spacing:0;font-size:.7895rem;color:var(--ink2)}
+html.lime .dtiles{gap:16px;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))} html.lime .dcard:has(.dcols){padding-bottom:2.7rem} html.lime .dcol .dx{background:none;text-decoration:none;color:var(--ink2)} html.lime .mbar span:nth-child(2),html.lime .dtrk{background:rgba(255,255,255,.14)} html.lime .dtrk.stack{background:none} html.lime .mstat b{color:#fff} html.lime .mdot.f5,html.lime .mdot.f4,html.lime .mdot.f6{background:radial-gradient(circle,#07282c 0 19%,transparent 21%),var(--c,#b7cdc8)}
+html.lime .sl-tabs{gap:8px} html.lime .sl-tabs button{background:var(--soft);border:0;color:var(--ink);min-height:40px;padding:6px 16px;border-radius:22px;font-weight:500} html.lime .sl-tabs button:hover{background:var(--soft-hi)} html.lime .sl-tabs button.on{background:var(--btn);color:var(--btn-ink)} html.lime .sl-n,html.lime .sl-g{opacity:1;font-size:.6842rem}
+html.lime .sl-wrap{padding:6px 10px 10px;margin-top:14px} html.lime table.sl{color:#fff} html.lime table.sl th{background:#0f4a4c;color:#fff;border-bottom:1px solid var(--line)} html.lime table.sl td{border-bottom:1px solid var(--line)} html.lime table.sl th.rv{background:#2d5a45} html.lime table.sl td.rv{background:rgba(210,251,85,.1)} html.lime .sl-dot{background:#b7cdc8} html.lime .sl-dot.ok{background:#a8f7a6} html.lime .sl-dot.warn{background:#ffb27d} html.lime .sl-dot.busy{background:#7bf3fc}
+
+/* ===== 7g the way in ===== */
+html.lime #landing{position:relative;max-width:none;min-height:100vh;min-height:100dvh;padding:0 clamp(20px,5vw,72px) 48px;display:flex;flex-direction:column;justify-content:flex-end;gap:26px;overflow:hidden}
+html.lime #landing::before{content:"";position:absolute;left:34%;right:0;top:0;height:max(56%,calc(100% - 250px));background:url(look-flower.webp) center top/contain no-repeat;pointer-events:none}
+html.lime #landing .hero{position:relative;justify-items:start;text-align:left;gap:10px} html.lime #landing .hero svg{display:none} html.lime #landing h1{font-size:clamp(2.1rem,6vw,3.8rem);line-height:1.1;letter-spacing:-.02em;color:#052226} html.lime #landing h1:focus{outline:none;box-shadow:none} html.lime #landing .hero p{font-size:1.0526rem;line-height:1.5789rem;color:#0a2c31}
+html.lime #landing .ways{position:relative;gap:18px} html.lime #landing .way{background:var(--lg-glass);-webkit-backdrop-filter:var(--lg-tint);backdrop-filter:var(--lg-tint);border:0;border-radius:32px;box-shadow:var(--lg-pop);padding:24px 28px;column-gap:18px;color:#fff} html.lime #landing .way:hover{transform:translateY(-4px);box-shadow:var(--lg-pop)}
+html.lime #landing .way svg{width:44px;height:44px;filter:none} html.lime #landing .way svg g{fill:#a8f7a6;stroke:none} html.lime #landing .way.pm svg g{fill:#7bf3fc} html.lime #landing .way svg circle{fill:#07282c} html.lime #landing .way b,html.lime #landing .way.pm b{color:#fff;font-size:1.2632rem;font-weight:700;letter-spacing:-.01em} html.lime #landing .way span{font-size:.8947rem;line-height:1.3684rem;color:#f6fcfa}
+
+/* ===== 9 small screens ===== */
+@media (max-width:1099px){html.lime .pjside{grid-template-columns:repeat(2,minmax(0,1fr))} html.lime .lkrad{width:340px} html.lime .lklab{font-size:clamp(12px,.7368rem,15px);line-height:1.28;padding:4px 10px} html.lime .lkcard{gap:20px 28px}}
+@media (max-width:899px){
+  html.lime{--lg-pad:16px} html.lime main,html.lime main[data-w]{--w:728px;padding:12px max(16px,calc((100% - var(--w))/2)) 140px}
+  html.lime .draft{display:flex;flex-direction:column;align-items:stretch;gap:4px} html.lime #paneL,html.lime #sents{display:contents} html.lime #paneL .srcs{order:1} html.lime #paneL>:not(#sents):not(.srcs):not(.refshelf){order:2} html.lime #paneL .refshelf{order:9999} html.lime #paneR{margin:12px 0 18px;order:9}
+  /* the ideas open between two sentences. Without this the browser holds on to the sentence below them, and the page runs down as ideas come in */
+  html.lime #paneL :is(.s,.refshelf){overflow-anchor:none}
+  /* once there are ideas they come first, and asking for more stands at their end, as in the design */
+  html.lime #paneR:has(.idea)>.groups{order:1} html.lime #paneR:has(.idea)>.row.end{order:2} html.lime #paneR:has(.idea)>.askbar{order:3} html.lime #paneR:has(.idea)>.guide{order:4}
+  html.lime .choosebar{top:8px}
+  html.lime .pjmap{grid-template-columns:repeat(2,minmax(0,1fr))} html.lime .lkmore{columns:1}
+  html.lime .card{padding:22px 20px 24px} html.lime .lkpanel{padding:18px 20px 14px} html.lime .grp{padding:18px 20px 10px}
+}
+@media (max-width:899px){html.lime #landing{padding:0 20px 30px;gap:20px} html.lime #landing::before{position:relative;left:0;flex:1 1 0;height:auto;min-height:190px;margin-top:14px;background-position:center} html.lime #landing .way{padding:20px 22px}}
+@media (max-width:640px){
+  html.lime .topr{flex-wrap:wrap;gap:4px 8px} html.lime .brand{gap:0} html.lime .brand span{display:none} html.lime #lkHome{margin:0 -4px 0 -8px}
+  html.lime .topr>#saveState,html.lime .topr>.itSave{order:3;margin-left:0;min-width:0!important;font-size:0;gap:0;padding:0 2px} html.lime .topr>#saveState.warn,html.lime .topr>.itSave.warn{order:9;flex:1 0 100%;font-size:.7368rem;gap:8px;white-space:normal} html.lime .proj{order:2;flex:1 1 0;width:auto} html.lime #projSel{flex:1 1 auto;width:100%;max-width:100%;padding-left:6px;font-weight:600;font-size:.8947rem} html.lime #earn{order:4}
+  html.lime .lkcard{flex-direction:column;border-radius:36px;padding:14px;gap:18px} html.lime .lkrad{width:min(100%,400px)} html.lime .lkinfo{padding:2px 8px 10px;gap:18px} html.lime .lkinfo h1{font-size:1.6842rem}
+  html.lime .pjmap{grid-template-columns:minmax(0,1fr);gap:12px} html.lime .pjside{gap:12px} html.lime .pjside .pjs{padding:12px 12px 12px 14px;gap:0 10px} html.lime .pjside .pjs b{font-size:.7895rem;line-height:1.0526rem} html.lime .pjs{min-height:76px}
+  html.lime .tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.2rem),1fr));gap:12px} html.lime .tile.wide{grid-column:1/-1} html.lime .tile{padding:14px 16px}
+  html.lime #tabs .lkl{font-size:clamp(12px,.6579rem,15px)} html.lime #tabs .lkl[data-s]>span{display:none} html.lime #tabs .lkl[data-s]::after{content:attr(data-s)}
+  html.lime #driveBar{flex-wrap:wrap} html.lime #driveBar>span:first-child{flex:1 0 100%;font-size:0} html.lime #driveBar>span:first-child b{font-size:.8421rem}
+  html.lime #lkHead h1{font-size:1.7895rem} html.lime .lkcol{flex-basis:40px} html.lime .lkcols{gap:8px} html.lime #lkChart{padding:20px 12px 14px}
+  html.lime .btn{padding:11px 20px}
+}
+
+/* ===== quick question: the flower at the edge, above the dock where the two would meet ===== */
+html.lime #fcBtn{right:max(20px,env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom,0px));width:56px;height:56px;padding:12px;border:0;background:var(--lg-dockbg);-webkit-backdrop-filter:blur(16px) var(--lg-tint);backdrop-filter:blur(16px) var(--lg-tint);box-shadow:var(--lg-pop2);z-index:41}
+html.lime #fcBtn svg g{fill:#a8f7a6;stroke:none} html.lime #fcBtn svg circle{fill:#07282c;stroke:none} html.lime #fcBtn .dot{background:#d2fb55;border:2px solid #07282c;width:14px;height:14px}
+html.lime #fcBox{right:max(20px,env(safe-area-inset-right));bottom:calc(var(--lg-dockh) + 32px);height:min(36rem,calc(100vh - 150px));height:min(36rem,calc(100dvh - 150px));background:linear-gradient(170deg,rgba(0,50,62,.94),rgba(0,32,42,.96));border:0;border-radius:32px;box-shadow:var(--lg-pop)}
+html.lime #fcBox header{border-bottom:1px solid var(--line);padding:12px 14px 12px 22px} html.lime #fcBox form{border-top:1px solid var(--line);padding:12px 14px}
+@media (max-width:799px){html.lime #fcBtn{bottom:calc(var(--lg-dockh) + 28px + env(safe-area-inset-bottom,0px));right:16px;width:52px;height:52px;padding:11px} html.lime #fcBox{bottom:calc(var(--lg-dockh) + 28px);right:12px;width:calc(100vw - 24px)}}
+
+/* ===== 10 preferences and paper ===== */
+@media (prefers-reduced-transparency:reduce){html.lime{--lg-glass:linear-gradient(170deg,#0f4a50,#0c3a40);--lg-dockbg:#07343b;--lg-tint:none}}
+@media (prefers-contrast:more){html.lime{--lg-glass:linear-gradient(170deg,rgba(0,42,54,.9),rgba(0,28,38,.93));--lg-field:rgba(3,25,28,.45);--lg-chip:rgba(3,25,28,.6)}}
+@media (forced-colors:active){html.lime :is(.card,.tile,.tablewrap,.mbox,.pjs,.lkcard,.lkpanel,.s.on,#tabs){border:1px solid CanvasText} html.lime #tabs button.lkd.lkon{outline:2px solid Highlight;outline-offset:-6px}}
+@media (prefers-reduced-motion:reduce){html.lime .pjs:hover,html.lime .rcard:hover,html.lime #landing .way:hover{transform:none}}
+@media print{html.lime,html.lime body{background:#fff} html.lime body::before,html.lime #tabs,html.lime .top,html.lime #lkChart,html.lime .lkback{display:none!important} html.lime main{padding:0} html.lime *{color:#000!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:none!important} html.lime :is(.card,.tile,.tablewrap,.idea,.file){border:1px solid #999!important}}
+@media (hover:none){html.lime .s:not(.on):hover{background:none} html.lime .pjs:hover,html.lime .rcard:hover,html.lime #landing .way:hover{transform:none} html.lime button.lkrow:hover,html.lime .lkpn:hover,html.lime button.lkcol:hover{background:none}}

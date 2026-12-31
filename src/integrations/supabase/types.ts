@@ -71,6 +71,53 @@ export type Database = {
           },
         ]
       }
+      garden_docs: {
+        Row: {
+          data: NonNullable<Json>
+          id: string
+          saved_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          data: NonNullable<Json>
+          id: string
+          saved_at?: string
+          user_id?: string
+        }
+        Update: {
+          data?: NonNullable<Json>
+          id?: string
+          saved_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      garden_locks: {
+        Row: {
+          holder: string
+          id: string
+          turn: number
+          until: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          holder: string
+          id: string
+          turn?: number
+          until: string
+          user_id?: string
+        }
+        Update: {
+          holder?: string
+          id?: string
+          turn?: number
+          until?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       projects: {
         Row: {
           auto_suggest: boolean
@@ -161,6 +208,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      garden_lock: {
+        Args: { p_holder: string; p_id: string; p_ms: number }
+        Returns: Json
+      }
+      garden_put: { Args: { p_data: string; p_id: string }; Returns: string }
       is_allowed_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
