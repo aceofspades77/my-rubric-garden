@@ -32,4 +32,13 @@ Nothing else has to change, and saved projects stay as they are.
 | Grader pictures | `src/routes/[_]blob.$id.ts`, private bucket `garden-files` |
 | Documents and row rules | table `garden_docs`, functions `garden_put`, `garden_lock`, `is_allowed_owner` |
 
-Not here yet: the page's Google Drive, Docs and Sheets connection. On claude.ai it works.
+
+## Google Drive, Docs and Sheets
+
+Each person connects their own Google account, under More or with "Connect Google" above a project. The app then makes a
+folder for the project in that person's Drive, with a Sheet (rubric, change log) and a Doc (prompt), and keeps them up to date.
+It sees only the files it made itself.
+
+It needs a Google OAuth client of type Web application, with `<the site's address>/google` as authorized redirect URI, the
+Drive, Docs and Sheets APIs turned on, and the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Without them the site
+shows no Google buttons. A new client secret means that everybody connects once more.

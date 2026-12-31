@@ -118,6 +118,28 @@ export type Database = {
         }
         Relationships: []
       }
+      google_links: {
+        Row: {
+          email: string
+          linked_at: string
+          sealed: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          email?: string
+          linked_at?: string
+          sealed: string
+          user_id?: string
+        }
+        Update: {
+          email?: string
+          linked_at?: string
+          sealed?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       projects: {
         Row: {
           auto_suggest: boolean

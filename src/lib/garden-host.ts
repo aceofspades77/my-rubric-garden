@@ -4,6 +4,7 @@ import type { AnswerEvent, Paid, Question, Source } from "./claude.server";
 import { CLAUDE_MODEL, OWN_KEY } from "./claude-model";
 import { eventLines } from "./event-lines";
 import { FILES } from "./garden-files";
+import { askGoogle, connectGoogle, type Told } from "./google-link";
 
 /**
  * What the garden page may ask of this app. The page runs in a frame (public/rg) and was written for claude.ai;
@@ -39,6 +40,14 @@ export interface GardenHost {
   files(): Promise<{ id: string; size: number; type: string }[]>;
   drop(id: string): Promise<void>;
   signOut(): Promise<void>;
+  /** The person's own Google account. ready: this site has a Google client. email: null while none is connected. */
+  google: {
+    status(): Promise<{ ready: boolean; email: string | null }>;
+    /** Only straight from a click: it opens a window. */
+    connect(signal: AbortSignal): Promise<Told>;
+    disconnect(): Promise<void>;
+    tool(name: string, input: object): Promise<unknown>;
+  };
 }
 export type PageQuestion = Pick<
   Question,
@@ -268,6 +277,15 @@ export function createGardenHost(userId: string): GardenHost {
       lendToPictures(null);
       await supabase.auth.signOut({ scope: "local" }); // this device only
       window.location.assign("/auth");
+    },
+
+    google: {
+      status: () => askGoogle({ do: "status" }),
+      connect: connectGoogle,
+      async disconnect() {
+        await askGoogle({ do: "unlink" });
+      },
+      tool: (name, input) => askGoogle({ do: "tool", name, input }),
     },
   };
 }

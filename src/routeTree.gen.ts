@@ -12,12 +12,15 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ConnectedRouteImport } from './routes/connected'
+import { Route as GoogleRouteImport } from './routes/google'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedGardenRouteImport } from './routes/_authenticated/garden'
 import { Route as BlobIdRouteImport } from './routes/[_]blob.$id'
 import { Route as ApiAskRouteImport } from './routes/api/ask'
+import { Route as ApiGoogleRouteImport } from './routes/api/google'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -34,6 +37,16 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectedRoute = ConnectedRouteImport.update({
+  id: '/connected',
+  path: '/connected',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GoogleRoute = GoogleRouteImport.update({
+  id: '/google',
+  path: '/google',
   getParentRoute: () => rootRouteImport,
 } as any)
 const McpRoute = McpRouteImport.update({
@@ -67,6 +80,11 @@ const ApiAskRoute = ApiAskRouteImport.update({
   path: '/api/ask',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGoogleRoute = ApiGoogleRouteImport.update({
+  id: '/api/google',
+  path: '/api/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
   path: '/.lovable/oauth/consent',
@@ -86,12 +104,15 @@ const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/connected': typeof ConnectedRoute
+  '/google': typeof GoogleRoute
   '/mcp': typeof McpRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/garden': typeof AuthenticatedGardenRoute
   '/_blob/$id': typeof BlobIdRoute
   '/api/ask': typeof ApiAskRoute
+  '/api/google': typeof ApiGoogleRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -99,12 +120,15 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/connected': typeof ConnectedRoute
+  '/google': typeof GoogleRoute
   '/mcp': typeof McpRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/garden': typeof AuthenticatedGardenRoute
   '/_blob/$id': typeof BlobIdRoute
   '/api/ask': typeof ApiAskRoute
+  '/api/google': typeof ApiGoogleRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -114,12 +138,15 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/connected': typeof ConnectedRoute
+  '/google': typeof GoogleRoute
   '/mcp': typeof McpRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/garden': typeof AuthenticatedGardenRoute
   '/_blob/$id': typeof BlobIdRoute
   '/api/ask': typeof ApiAskRoute
+  '/api/google': typeof ApiGoogleRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -129,12 +156,15 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/connected'
+    | '/google'
     | '/mcp'
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
     | '/garden'
     | '/_blob/$id'
     | '/api/ask'
+    | '/api/google'
     | '/.lovable/oauth/consent'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -142,12 +172,15 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/connected'
+    | '/google'
     | '/mcp'
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
     | '/garden'
     | '/_blob/$id'
     | '/api/ask'
+    | '/api/google'
     | '/.lovable/oauth/consent'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -156,12 +189,15 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/connected'
+    | '/google'
     | '/mcp'
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/garden'
     | '/_blob/$id'
     | '/api/ask'
+    | '/api/google'
     | '/.lovable/oauth/consent'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -171,11 +207,14 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ConnectedRoute: typeof ConnectedRoute
+  GoogleRoute: typeof GoogleRoute
   McpRoute: typeof McpRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   BlobIdRoute: typeof BlobIdRoute
   ApiAskRoute: typeof ApiAskRoute
+  ApiGoogleRoute: typeof ApiGoogleRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
@@ -202,6 +241,20 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connected': {
+      id: '/connected'
+      path: '/connected'
+      fullPath: '/connected'
+      preLoaderRoute: typeof ConnectedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/google': {
+      id: '/google'
+      path: '/google'
+      fullPath: '/google'
+      preLoaderRoute: typeof GoogleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mcp': {
@@ -246,6 +299,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAskRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/google': {
+      id: '/api/google'
+      path: '/api/google'
+      fullPath: '/api/google'
+      preLoaderRoute: typeof ApiGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.lovable/oauth/consent': {
       id: '/.lovable/oauth/consent'
       path: '/.lovable/oauth/consent'
@@ -285,12 +345,15 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ConnectedRoute: ConnectedRoute,
+  GoogleRoute: GoogleRoute,
   McpRoute: McpRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   BlobIdRoute: BlobIdRoute,
   ApiAskRoute: ApiAskRoute,
+  ApiGoogleRoute: ApiGoogleRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
