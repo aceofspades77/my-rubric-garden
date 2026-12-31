@@ -32,19 +32,19 @@ describe("applyResults duplicate guard", () => {
     const t = makeTask();
     const result = applyResults(t, [{ n: 1, hit: "yes" }, { n: 1, hit: "no" }, { n: 2, hit: "yes", got: 7 }]);
     expect(result).toEqual({ set: 1, odd: 0, duplicates: 2 });
-    expect(t.rows[0].res).toEqual({ hit: "partial", got: 5 });
-    expect(t.rows[1].res).toEqual({ hit: "yes", got: 7 });
+    expect(t.rows[0]!.res).toEqual({ hit: "partial", got: 5 });
+    expect(t.rows[1]!.res).toEqual({ hit: "yes", got: 7 });
   });
   it("skips duplicate targets reached by text remapping", () => {
     const t = makeTask();
-    const result = applyResults(t, [{ n: 1, hit: "yes", text: t.rows[0].text }, { n: 2, hit: "no", text: t.rows[0].text }]);
+    const result = applyResults(t, [{ n: 1, hit: "yes", text: t.rows[0]!.text }, { n: 2, hit: "no", text: t.rows[0]!.text }]);
     expect(result).toEqual({ set: 0, odd: 0, duplicates: 2 });
-    expect(t.rows[0].res).toEqual({ hit: "partial", got: 5 });
+    expect(t.rows[0]!.res).toEqual({ hit: "partial", got: 5 });
   });
   it("ignores an invalid hit without blocking a valid result", () => {
     const t = makeTask();
     const result = applyResults(t, [{ n: 1, hit: "unknown" }, { n: 1, hit: "yes" }]);
     expect(result).toEqual({ set: 1, odd: 0, duplicates: 0 });
-    expect(t.rows[0].res).toEqual({ hit: "yes", got: 10 });
+    expect(t.rows[0]!.res).toEqual({ hit: "yes", got: 10 });
   });
 });
