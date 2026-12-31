@@ -9,7 +9,7 @@
    door() wraps the page's link to Claude, so a request from any tab is covered, also one added later. Loaded by index.html before its own script. */
 (function () {
 'use strict';
-const MODEL = 'claude-fable-5-2', NAME = 'Fable 5.2', MARK = 'INPUT FILES: TO BE PUT IN LATER.';
+const MODEL = 'claude-fable-5-2', MARK = 'INPUT FILES: TO BE PUT IN LATER.';
 document.head.append(Object.assign(document.createElement('style'), { textContent: `
 .later{margin-top:1rem;border:1px solid rgba(170,100,110,.28);border-radius:16px;padding:.7rem .9rem;background:rgba(255,255,255,.45)}
 .later.on{background:var(--im-bg);border-color:rgba(111,99,210,.45)}
@@ -53,7 +53,7 @@ function door(s) {
     if (typeof input === 'string') { if (!input.includes(MARK)) inp = input + add; }
     else if (Array.isArray(input) && input.length && !input.some(m => String(m.content).includes(MARK))) inp = input.map((m, i) => i ? m : Object.assign({}, m, { content: m.content + add }));
     const r = await s(inp, Object.assign({}, bare(opts), { model: MODEL, modelTier: 'complex' }));
-    const ok = !!r && r.modelApplied === MODEL; if (LAST !== ok) { LAST = ok; if (!ok) toast(NAME + ' did not answer. Another Claude model did.'); paint(); }
+    const ok = !!r && r.modelApplied === MODEL; if (LAST !== ok) { LAST = ok; if (!ok) toast('The model this page asks for did not answer. Another one did.'); paint(); }
     return r;
   };
   const w = function (input, opts) { return on(from(opts)) ? ask(input, opts) : s(input, bare(opts)); };
@@ -64,7 +64,7 @@ function door(s) {
 
 async function findNeeds(p) {
   if (!p.prompt.trim() || ASK[p.id] && ASK[p.id].ctl) return;
-  if (!CAP.sample) { ASK[p.id] = { err: CAP.sampleKnown ? 'Listing the files needs Claude built in, which this copy does not have. The switch still works for requests you copy.' : 'Still connecting to Claude. Press the button again in a few seconds.' }; paint(); return; }
+  if (!CAP.sample) { ASK[p.id] = { err: CAP.sampleKnown ? 'Listing the files needs AI built in, which this copy does not have. The switch still works for requests you copy.' : AIN('Still connecting to the AI. Press the button again in a few seconds.') }; paint(); return; }
   const ctl = new AbortController(), sig = hash(p.prompt); ASK[p.id] = { ctl, err: '' }; paint();
   try {
     const a = await CAP.sample.json(['You help an expert who writes tasks for an AI model. The model will get the task prompt below together with a set of input files. The files are not chosen yet. Work out which input files the prompt needs in order to be carried out in full.',
@@ -82,20 +82,20 @@ async function findNeeds(p) {
 function set(p, v) {
   if (GEN.ctl) GEN.ctl.abort(); p.later = v; touch('main', p);
   if (!v && ASK[p.id] && ASK[p.id].ctl) ASK[p.id].ctl.abort();
-  toast(v ? 'Claude now works as if the input files were in place.' : 'Switched off. Claude goes by the files and descriptions you give it.'); renderAll();
+  toast(v ? AIN('The AI now works as if the input files were in place.') : AIN('Switched off. The AI goes by the files and descriptions you give it.')); renderAll();
   if (v && p.prompt.trim() && !(p.needs && p.needs.sig === hash(p.prompt))) findNeeds(p);
 }
 /* real files are in: the measured facts take over */
-function arrived(p) { if (!p.later || !p.digest.length) return; p.later = false; touch('main', p); toast('Your files are in, so "put in later" is off. Claude now uses the measured facts.'); }
+function arrived(p) { if (!p.later || !p.digest.length) return; p.later = false; touch('main', p); toast(AIN('Your files are in, so "put in later" is off. The AI now uses the measured facts.')); }
 
-const modelLine = () => LAST === false ? 'The page asked for ' + NAME + ', but another Claude model answered the last request. ' + NAME + ' may not be available to this account right now.' : LAST ? NAME + ' answered the last request.' : 'Requests go to ' + NAME + '.';
+const modelLine = () => LAST === false ? 'Another model than the one this page asks for answered the last request. The usual one may not be available to this account right now.' : LAST ? 'The model this page asks for answered the last request.' : 'Requests go to the most capable model this page can use.';
 function needsText(p) { return p.needs.items.map((x, i) => (i + 1) + '. ' + x.name + (x.format ? ' (' + x.format + ')' : '') + (x.must ? '' : ' [helpful]') + ': ' + x.holds).concat(p.needs.unclear.length ? ['', 'To settle:', ...p.needs.unclear.map(q => '- ' + q)] : []).join('\n'); }
 function box(p) {
   const v = on(p), n = p.needs, a = ASK[p.id] || {}, old = n && n.sig !== hash(p.prompt);
   return h('div', { class: 'later' + (v ? ' on' : ''), id: 'laterBox' },
     h('button', { class: 'btn' + (v ? '' : ' ghost'), id: 'laterBtn', type: 'button', 'aria-pressed': String(v), disabled: p.digest.length > 0, onclick: () => set(p, !v) }, (v ? '\u2713 ' : '') + 'Input files will be put in later'),
-    p.digest.length ? h('p', { class: 'hint' }, 'Not needed: this project has files.') : !v ? h('p', { class: 'hint' }, 'No files yet? Turn this on. Missing files then change neither the rows nor any check, ' + NAME + ' works from its best judgment, and Claude lists the files your prompt needs.') : [
-      h('p', { class: 'hint' }, 'Claude works as if every file the prompt needs were in place. ' + modelLine() + ' Adding files turns this off.'),
+    p.digest.length ? h('p', { class: 'hint' }, 'Not needed: this project has files.') : !v ? h('p', { class: 'hint' }, AIN('No files yet? Turn this on. Missing files then change neither the rows nor any check. The AI works from its best judgment and lists the files your prompt needs.')) : [
+      h('p', { class: 'hint' }, AIN('The AI works as if every file the prompt needs were in place. ') + modelLine() + ' Adding files turns this off.'),
       descRaw(p) ? h('p', { class: 'hint' }, 'Your own description of the files is kept, and is not sent while this is on.') : null,
       h('h3', null, 'Files this prompt needs'),
       a.ctl ? h('span', { class: 'working' }, h('span', { class: 'spin' }), 'Working out the files\u2026', h('button', { class: 'link', type: 'button', onclick: () => a.ctl.abort() }, 'Stop')) : null,
@@ -103,7 +103,7 @@ function box(p) {
       n && !a.ctl ? [old ? h('p', { class: 'hint' }, 'The prompt changed after this list was made.') : null,
         n.items.length ? h('ol', { class: 'needs' }, n.items.map(x => h('li', null, h('b', null, x.name), h('span', { class: 'must' + (x.must ? '' : ' no') }, x.must ? 'needed' : 'helpful'), x.format ? ' ' + x.format : '', h('span', { class: 'n' }, x.holds), x.why ? h('span', { class: 'n' }, 'Without it: ' + x.why) : null, x.quote ? h('span', { class: 'q' }, 'From the prompt: \u201c' + clip(x.quote, 180) + '\u201d') : null))) : h('p', null, 'This prompt can be carried out without input files.'),
         n.unclear.length ? [h('h3', null, 'Only you can settle'), h('ul', null, n.unclear.map(q => h('li', null, q)))] : null,
-        h('p', { class: 'hint' }, 'Worked out from the prompt alone, so treat it as an estimate.' + (n.fable ? '' : ' Another model than ' + NAME + ' made this list.'))] : null,
+        h('p', { class: 'hint' }, 'Worked out from the prompt alone, so treat it as an estimate.' + (n.fable ? '' : ' Another model than the one this page asks for made this list.'))] : null,
       !a.ctl ? h('div', { class: 'row' }, h('button', { class: 'btn sm' + (n && !old ? ' ghost' : ''), id: 'needsBtn', type: 'button', disabled: !p.prompt.trim(), onclick: () => findNeeds(p) }, n ? 'List them again' : 'List the files this prompt needs'), n && n.items.length ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => copyText(needsText(p), 'File list copied.') }, 'Copy the list') : null, p.prompt.trim() ? null : h('span', { class: 'hint' }, 'Paste the prompt first.')) : null]);
 }
 function bar(p) { return on(p) ? h('div', { class: 'laterbar', id: 'laterBar' }, h('span', null, h('b', null, 'Input files: coming later. '), modelLine()), h('button', { class: 'link', type: 'button', onclick: () => setTab('load') }, 'Change')) : null; }

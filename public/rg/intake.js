@@ -94,8 +94,8 @@ const FILL_T = { E: 'Explicit', I: 'Implicit', T: 'Taste' }, FILL_W = { E: 'The 
 async function applyFills() {
   try {
     const d = await withTimeout(col().doc('claudefill').get(), 8000); if (!d.exists) return false; const f = d.data() || {}; let n = 0;
-    for (const [sid, rows] of Object.entries(f.fills || {})) { const s = IN.subs[sid]; if (!s || (s.fillAt || 0) >= (f.at || 0)) continue; let k = 0; if (typeof rows.types === 'string') { if (rows.n !== s.rows.length) { toast('Claude\u2019s types for "' + (s.title || 'a submission') + '" were not applied, because its rows changed since they were prepared.'); continue; } s.rows.forEach((r, i) => { const y = FILL_T[rows.types[i]]; if (y && !r.type) { r.type = y; r.typeBy = 'claude'; r.typeWhy = String((rows.why && rows.why[i]) || FILL_W[rows.types[i]]); k++; } }); } else for (const r of s.rows) { const x = rows[r.id]; if (x && !r.type && TYPES.includes(x.type)) { r.type = x.type; r.typeBy = 'claude'; r.typeWhy = String(x.why || ''); k++; } } s.fillAt = f.at || Date.now(); s.updated = Date.now(); IN.dirty.add(sid); n += k; }
-    if (n) { save(); toast(n + ' row type' + (n === 1 ? '' : 's') + ' filled in by Claude. They are marked, and you can change any of them.'); } return n > 0;
+    for (const [sid, rows] of Object.entries(f.fills || {})) { const s = IN.subs[sid]; if (!s || (s.fillAt || 0) >= (f.at || 0)) continue; let k = 0; if (typeof rows.types === 'string') { if (rows.n !== s.rows.length) { toast(AIN('The AI\u2019s types for "') + (s.title || 'a submission') + '" were not applied, because its rows changed since they were prepared.'); continue; } s.rows.forEach((r, i) => { const y = FILL_T[rows.types[i]]; if (y && !r.type) { r.type = y; r.typeBy = 'claude'; r.typeWhy = String((rows.why && rows.why[i]) || FILL_W[rows.types[i]]); k++; } }); } else for (const r of s.rows) { const x = rows[r.id]; if (x && !r.type && TYPES.includes(x.type)) { r.type = x.type; r.typeBy = 'claude'; r.typeWhy = String(x.why || ''); k++; } } s.fillAt = f.at || Date.now(); s.updated = Date.now(); IN.dirty.add(sid); n += k; }
+    if (n) { save(); toast(n + ' row type' + (n === 1 ? '' : 's') + ' filled in by the AI. They are marked, and you can change any of them.'); } return n > 0;
   } catch (e) { return false; }
 }
 
@@ -239,7 +239,7 @@ const RULES = 'House rules for rubric rows: one check per row; each row is a pla
 /* what Claude is doing and what went wrong, kept for each submission. BUSY and ERR always mean the open one; a request takes its own set with of(s) */
 const SETS = new Map(), of = s => { const k = s ? s.id : ''; if (!SETS.has(k)) SETS.set(k, { BUSY: {}, ERR: {} }); return SETS.get(k); };
 const [BUSY, ERR] = ['BUSY', 'ERR'].map(q => new Proxy({}, { get: (_, k) => of(cur())[q][k], set: (_, k, v) => { of(cur())[q][k] = v; return true; } }));
-const AI_ERR = { not_granted: 'Claude was not allowed for this page. Reload and choose Allow when asked.', rate_limited: 'Claude is busy or your limit was reached. Wait a little and try again.', refused: 'Claude declined this request.', prompt_too_large: 'The text is too long to send in one go.' };
+const AI_ERR = { get not_granted() { return AIN('The AI was not allowed for this page. Reload and choose Allow when asked.'); }, get rate_limited() { return AIN('The AI is busy or your limit was reached. Wait a little and try again.'); }, get refused() { return AIN('The AI declined this request.'); }, prompt_too_large: 'The text is too long to send in one go.' };
 async function askClaude(kind) {
   const s = cur(), { BUSY, ERR } = of(s); if (!CAP.sample || BUSY[kind]) return; BUSY[kind] = true; ERR[kind] = ''; render();
   const ids = s.rows.map(r => r.id), rows = s.rows.slice(0, 400).map((r, i) => (i + 1) + '. [' + (r.type || 'no type') + ', ' + (r.pts === '' ? 'no' : r.pts) + ' pts] ' + clip(r.text, 240)).join(NL);
@@ -250,19 +250,19 @@ async function askClaude(kind) {
   try {
     const ans = await CAP.sample.json(ask.join(NL), { cache: false });
     s.ai[kind] = { at: Date.now(), list: (Array.isArray(ans) ? ans : []).filter(x => x && x.issue).slice(0, 16).map(x => ({ id: uid('a'), row: parseInt(x.row, 10) || 0, rid: ids[(parseInt(x.row, 10) || 0) - 1] || '', issue: String(x.issue), quote: String(x.quote || ''), sev: /high/i.test(x.severity) ? 'high' : /low/i.test(x.severity) ? 'low' : 'medium', fix: String(x.fix || '') })) }; touch(s);
-  } catch (e) { ERR[kind] = AI_ERR[e && e.code] || 'Claude could not answer just now. Try again.'; }
+  } catch (e) { ERR[kind] = AI_ERR[e && e.code] || AIN('The AI could not answer just now. Try again.'); }
   BUSY[kind] = false; render();
 }
 /* Claude's remarks as they stand now. Each one knows its row by id, so its number follows the row, and it goes when the row goes. Remarks from before 24 Dec 2026 hold only a number */
 function remarks(s, kind) { return ((s.ai[kind] && s.ai[kind].list) || []).map(x => { if (!x.rid) return x; const i = s.rows.findIndex(r => r.id === x.rid); return i < 0 ? null : { was: x, row: i + 1, issue: x.issue, quote: x.quote, sev: x.sev, fix: x.fix }; }).filter(Boolean); }
 function aiBlock(kind, what) {
   const s = cur(), a = s.ai[kind], now = remarks(s, kind);
-  if (CAP.sampleKnown && !CAP.sample) return h('p', { class: 'hint' }, 'Claude is not built into this copy, so this step shows the measured checks only.');
-  return h('div', null, h('h3', null, "Claude's read", a ? h('span', { class: 'ichip', style: 'margin-left:.5rem' }, now.length) : null),
-    a ? (now.length ? now.map(x => h('div', { class: 'iai ' + x.sev }, h('div', { class: 'grow' }, h('b', null, (x.row ? 'Row ' + x.row + ': ' : '') + x.issue), x.quote ? h('q', null, x.quote) : null, x.fix ? h('small', null, 'Suggested: ' + x.fix) : null), h('span', { class: 'ichip' }, x.sev), h('button', { class: 'icon', 'aria-label': 'Dismiss this point', title: 'Dismiss', onclick: () => { a.list = a.list.filter(y => y !== (x.was || x)); touch(s); render(); } }, '×'))) : h('p', { class: 'empty' }, a.list.length ? 'The rows Claude questioned are no longer here.' : 'Claude found nothing to raise.'))
-      : h('p', { class: 'hint' }, 'Optional. Claude reads ' + what + ' and lists what it would question. Treat each point as a lead to check, and dismiss the ones you disagree with. The ones you keep go into the feedback for the expert.'),
+  if (CAP.sampleKnown && !CAP.sample) return h('p', { class: 'hint' }, 'AI is not built into this copy, so this step shows the measured checks only.');
+  return h('div', null, h('h3', null, AIN("The AI's read"), a ? h('span', { class: 'ichip', style: 'margin-left:.5rem' }, now.length) : null),
+    a ? (now.length ? now.map(x => h('div', { class: 'iai ' + x.sev }, h('div', { class: 'grow' }, h('b', null, (x.row ? 'Row ' + x.row + ': ' : '') + x.issue), x.quote ? h('q', null, x.quote) : null, x.fix ? h('small', null, 'Suggested: ' + x.fix) : null), h('span', { class: 'ichip' }, x.sev), h('button', { class: 'icon', 'aria-label': 'Dismiss this point', title: 'Dismiss', onclick: () => { a.list = a.list.filter(y => y !== (x.was || x)); touch(s); render(); } }, '×'))) : h('p', { class: 'empty' }, a.list.length ? 'The rows the AI questioned are no longer here.' : AIN('The AI found nothing to raise.')))
+      : h('p', { class: 'hint' }, AIN('Optional. The AI reads ') + what + ' and lists what it would question. Treat each point as a lead to check, and dismiss the ones you disagree with. The ones you keep go into the feedback for the expert.'),
     ERR[kind] ? h('div', { class: 'errbox' }, ERR[kind]) : null,
-    h('div', { class: 'row' }, BUSY[kind] ? h('span', { class: 'working' }, h('span', { class: 'spin' }), 'Reading') : h('button', { class: 'btn sm', disabled: !CAP.sample, onclick: () => askClaude(kind) }, a ? 'Ask again' : 'Ask Claude')));
+    h('div', { class: 'row' }, BUSY[kind] ? h('span', { class: 'working' }, h('span', { class: 'spin' }), 'Reading') : h('button', { class: 'btn sm', disabled: !CAP.sample, onclick: () => askClaude(kind) }, a ? 'Ask again' : AIN('Ask the AI'))));
 }
 
 /* ---------- contradictions: Claude points at pairs that cannot both hold. Shown in lilac, apart from your own yellow highlight ---------- */
@@ -274,7 +274,7 @@ async function askContra() {
   try {
     const ans = await CAP.sample.json(ask.join(NL), { cache: false }); const ref = v => { const m = String(v || '').match(/^\s*([SR])\s*(\d+)/i); if (!m) return null; const k = m[1].toUpperCase(), n = +m[2] - 1; return (k === 'S' ? ss[n] : rows[n]) ? { k, n, key: k === 'S' ? sentKeys(s.prompt)[n] : rows[n].id } : null; };
     s.ai.contra = { at: Date.now(), list: (Array.isArray(ans) ? ans : []).map(x => ({ id: uid('c'), a: ref(x && x.a), b: ref(x && x.b), why: String((x && x.why) || ''), fix: String((x && x.fix) || ''), sev: /high/i.test(x && x.severity) ? 'high' : /low/i.test(x && x.severity) ? 'low' : 'medium' })).filter(x => x.a && x.b && x.why).slice(0, 15) }; touch(s);
-  } catch (e) { ERR.contra = AI_ERR[e && e.code] || 'Claude could not answer just now. Try again.'; }
+  } catch (e) { ERR.contra = AI_ERR[e && e.code] || AIN('The AI could not answer just now. Try again.'); }
   BUSY.contra = false; render();
 }
 /* where each end of a contradiction sits now: a sentence is found again by its words, a row by its id, so edits elsewhere do not break the link */
@@ -282,17 +282,17 @@ function contraNow(s) {
   const ks = sentKeys(s.prompt), ss = splitSents(s.prompt); const at = e => { if (e.k === 'S') { const i = ks.indexOf(e.key); return i < 0 ? null : { k: 'S', i, lab: 'sentence ' + (i + 1), text: ss[i] }; } const i = s.rows.findIndex(r => r.id === e.key); return i < 0 ? null : { k: 'R', i, lab: 'row ' + (i + 1), text: s.rows[i].text }; };
   return ((s.ai.contra && s.ai.contra.list) || []).map(x => ({ x, a: at(x.a), b: at(x.b) })).filter(c => c.a && c.b);
 }
-function contraChips(s, k, i) { return contraNow(s).flatMap(c => c.a.k === k && c.a.i === i ? [[c, c.b]] : c.b.k === k && c.b.i === i ? [[c, c.a]] : []).map(([c, o]) => h('button', { type: 'button', class: 'iflag cl', title: c.x.why + ' Click to see both.', onclick: () => go('fit') }, '✦ Claude: contradicts ' + o.lab)); }
+function contraChips(s, k, i) { return contraNow(s).flatMap(c => c.a.k === k && c.a.i === i ? [[c, c.b]] : c.b.k === k && c.b.i === i ? [[c, c.a]] : []).map(([c, o]) => h('button', { type: 'button', class: 'iflag cl', title: c.x.why + ' Click to see both.', onclick: () => go('fit') }, '✦ AI: contradicts ' + o.lab)); }
 function contraCard(s) {
   const L = contraNow(s), a = s.ai.contra, gone = a ? a.list.length - L.length : 0;
-  if (CAP.sampleKnown && !CAP.sample) return h('section', { class: 'card' }, h('h2', null, 'Contradictions'), h('p', { class: 'hint' }, 'Claude is not built into this copy, so contradictions cannot be searched for here. Rows that read alike but disagree on type or points are still flagged on the Rubric step.'));
+  if (CAP.sampleKnown && !CAP.sample) return h('section', { class: 'card' }, h('h2', null, 'Contradictions'), h('p', { class: 'hint' }, 'AI is not built into this copy, so contradictions cannot be searched for here. Rows that read alike but disagree on type or points are still flagged on the Rubric step.'));
   return h('section', { class: 'card' }, h('h2', null, 'Contradictions', a ? h('span', { class: 'ichip', style: 'margin-left:.5rem' }, L.length) : null),
-    h('p', { class: 'hint' }, 'Claude looks for pairs that cannot both hold: inside the prompt, inside the rubric, and between the two. Each pair is then outlined in dashed lime wherever those sentences and rows appear, apart from your own yellow highlight. Check each one. Dismiss the ones that are not real.'),
-    L.map(c => h('div', { class: 'ctr' }, h('div', { class: 'row', style: 'margin-top:0' }, h('b', null, '✦ Claude: ' + c.a.lab + ' and ' + c.b.lab + ' conflict'), h('span', { class: 'ichip' }, c.x.sev), h('span', { class: 'grow' }), h('button', { class: 'icon', 'aria-label': 'Dismiss this contradiction', title: 'Dismiss', onclick: () => { a.list = a.list.filter(y => y !== c.x); touch(s); render(); } }, '×')),
+    h('p', { class: 'hint' }, AIN('The AI looks for pairs that cannot both hold: inside the prompt, inside the rubric, and between the two. Each pair is then outlined in dashed lime wherever those sentences and rows appear, apart from your own yellow highlight. Check each one. Dismiss the ones that are not real.')),
+    L.map(c => h('div', { class: 'ctr' }, h('div', { class: 'row', style: 'margin-top:0' }, h('b', null, '✦ AI: ' + c.a.lab + ' and ' + c.b.lab + ' conflict'), h('span', { class: 'ichip' }, c.x.sev), h('span', { class: 'grow' }), h('button', { class: 'icon', 'aria-label': 'Dismiss this contradiction', title: 'Dismiss', onclick: () => { a.list = a.list.filter(y => y !== c.x); touch(s); render(); } }, '×')),
       h('div', { class: 'pair' }, h('div', null, h('b', null, c.a.lab), c.a.text), h('div', null, h('b', null, c.b.lab), c.b.text)), h('div', null, c.x.why), c.x.fix ? h('div', { style: 'font-size:.88rem;font-weight:700' }, 'Ask the expert: ' + c.x.fix) : null)),
-    a && !L.length ? h('p', { class: 'empty' }, 'Claude found no contradictions.') : null, gone ? h('p', { class: 'hint' }, gone + ' earlier finding' + (gone > 1 ? 's point' : ' points') + ' at text that has since changed, so ' + (gone > 1 ? 'they are' : 'it is') + ' hidden.') : null,
+    a && !L.length ? h('p', { class: 'empty' }, AIN('The AI found no contradictions.')) : null, gone ? h('p', { class: 'hint' }, gone + ' earlier finding' + (gone > 1 ? 's point' : ' points') + ' at text that has since changed, so ' + (gone > 1 ? 'they are' : 'it is') + ' hidden.') : null,
     ERR.contra ? h('div', { class: 'errbox' }, ERR.contra) : null,
-    h('div', { class: 'row' }, BUSY.contra ? h('span', { class: 'working' }, h('span', { class: 'spin' }), 'Looking for contradictions') : h('button', { class: 'btn sm', disabled: !CAP.sample || (!s.prompt.trim() && !s.rows.length), onclick: askContra }, a ? 'Look again' : 'Highlight contradictions with Claude')));
+    h('div', { class: 'row' }, BUSY.contra ? h('span', { class: 'working' }, h('span', { class: 'spin' }), 'Looking for contradictions') : h('button', { class: 'btn sm', disabled: !CAP.sample || (!s.prompt.trim() && !s.rows.length), onclick: askContra }, a ? 'Look again' : AIN('Highlight contradictions with the AI'))));
 }
 
 /* ---------- shared pieces ---------- */
@@ -423,7 +423,7 @@ function stepRubric(s) {
     if (IN.only && !f.flags[i].length && !contraChips(s, 'R', i).length) return;
     body.append(h('tr', null, h('td', { class: 'num' }, i + 1),
       h('td', null, h('textarea', { rows: 1, 'aria-label': 'Row ' + (i + 1) + ' text', onchange: e => { r.text = e.target.value.trim(); touch(s); render(); } }, r.text), f.flags[i].map(x => h('span', { class: 'iflag' }, x)), contraChips(s, 'R', i)),
-      h('td', null, h('input', { class: 'inp t' + (r.typeBy === 'claude' ? ' tby' : ''), list: 'inTypes', value: r.type, 'aria-label': 'Type of row ' + (i + 1) + (r.typeBy === 'claude' ? ', filled in by Claude' : ''), onchange: e => { r.type = normType(e.target.value); delete r.typeBy; delete r.typeWhy; touch(s); render(); } }), r.typeBy === 'claude' ? h('div', { class: 'tbyn', title: r.typeWhy || '' }, '\u2726 Claude', r.typeWhy ? h('span', null, ' \u00b7 ' + r.typeWhy) : null, ' ', h('button', { class: 'link', style: 'font-size:.76rem;padding:0', onclick: () => { delete r.typeBy; delete r.typeWhy; touch(s); render(); } }, 'Make it mine')) : null),
+      h('td', null, h('input', { class: 'inp t' + (r.typeBy === 'claude' ? ' tby' : ''), list: 'inTypes', value: r.type, 'aria-label': 'Type of row ' + (i + 1) + (r.typeBy === 'claude' ? ', filled in by the AI' : ''), onchange: e => { r.type = normType(e.target.value); delete r.typeBy; delete r.typeWhy; touch(s); render(); } }), r.typeBy === 'claude' ? h('div', { class: 'tbyn', title: r.typeWhy || '' }, '\u2726 AI', r.typeWhy ? h('span', null, ' \u00b7 ' + r.typeWhy) : null, ' ', h('button', { class: 'link', style: 'font-size:.76rem;padding:0', onclick: () => { delete r.typeBy; delete r.typeWhy; touch(s); render(); } }, 'Make it mine')) : null),
       h('td', null, h('input', { class: 'inp p', type: 'number', step: 'any', value: r.pts, 'aria-label': 'Points for row ' + (i + 1), onchange: e => { r.pts = normPts(e.target.value); touch(s); render(); } })),
       h('td', null, h('button', { class: 'icon', 'aria-label': 'Remove row ' + (i + 1), title: 'Remove row', onclick: () => { s.rows.splice(i, 1); touch(s); render(); } }, '×'))));
   });
@@ -433,7 +433,7 @@ function stepRubric(s) {
     h('section', { class: 'card' }, h('h2', null, 'What the page measured'), h('p', { class: 'hint' }, 'Each row is checked against the Rubric Garden house rules: one check per row, no judgement words, no scoring words, a type and points on every row, no near-repeats.'),
       h('div', { class: 'itiles' }, tile(n, 'rows'), tile(f.pts, 'points on the table'), tile(f.neg, 'negative rows'), tile(f.flagged, 'rows with a flag', f.flagged > 0)),
       h('div', { style: 'max-width:28rem' }, bar('Explicit', TCOL.Explicit), bar('Implicit', TCOL.Implicit), bar('Taste', TCOL.Taste), f.tc['No type'] ? bar('No type', '#9a8aa0') : null),
-      h('div', { class: 'row' }, h('h3', { style: 'margin:0' }, 'Row by row'), h('span', { class: 'hint' }, 'You can fix small things here. Bigger changes belong in your notes.' + (s.rows.some(r => r.typeBy === 'claude') ? ' ' + s.rows.filter(r => r.typeBy === 'claude').length + ' types were filled in by Claude (dashed lime). Change one, or press Make it mine, and it becomes yours.' : '')), h('span', { class: 'grow' }), h('label', { class: 'ichk', style: 'padding:0' }, h('input', { type: 'checkbox', checked: IN.only, onchange: e => { IN.only = e.target.checked; render(); } }), h('span', null, 'Only show flagged'))),
+      h('div', { class: 'row' }, h('h3', { style: 'margin:0' }, 'Row by row'), h('span', { class: 'hint' }, 'You can fix small things here. Bigger changes belong in your notes.' + (s.rows.some(r => r.typeBy === 'claude') ? ' ' + s.rows.filter(r => r.typeBy === 'claude').length + ' types were filled in by the AI (dashed lime). Change one, or press Make it mine, and it becomes yours.' : '')), h('span', { class: 'grow' }), h('label', { class: 'ichk', style: 'padding:0' }, h('input', { type: 'checkbox', checked: IN.only, onchange: e => { IN.only = e.target.checked; render(); } }), h('span', null, 'Only show flagged'))),
       h('div', { class: 'itw' }, h('table', null, h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Criterion'), h('th', null, 'Type'), h('th', null, 'Score'), h('th', null, h('span', { class: 'sr' }, 'Remove')))), body), body.firstChild ? null : h('p', { class: 'empty', style: 'padding:0 1rem' }, 'No row is flagged.'))),
     h('div', { class: 'grid2' }, h('section', { class: 'card' }, h('h2', null, 'Your checklist'), h('p', { class: 'hint' }, 'Tick what holds. Anything left unticked is listed in the feedback for the expert.'), checklist(R_CHECKS, s.rChk, s)),
       h('section', { class: 'card' }, aiBlock('rubric', 'the rows against the house rules'))),
@@ -522,7 +522,7 @@ function stepDecide(s) {
       h('section', { class: 'card' }, h('h2', null, 'Where this submission stands'), line('Prompt', s.pVerdict), line('Rubric', s.rVerdict),
         h('p', { class: 'hint', style: 'margin-top:.7rem' }, ready ? 'Both parts are approved, so it is ready to join ' + here.name + '.' : 'The hand-off opens once you approve both the prompt and the rubric. Send the feedback to the expert and re-check what comes back.'),
         s.handed ? h('div', { class: 'tip' }, 'Handed off' + (s.handedTo ? ' to "' + s.handedTo + '"' : '') + ' on ' + new Date(s.handed).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + '. ', h('button', { class: 'link', title: 'The rows already in My rubric stay there', onclick: () => { s.handed = 0; touch(s); render(); } }, 'Mark as not handed off')) : null),
-      h('section', { class: 'card' }, h('h2', null, 'Feedback for the expert'), h('p', { class: 'hint' }, 'Built from your verdicts, notes, unticked checklist items, the points from Claude you kept, and the house-rule flags.'), h('pre', { class: 'ifb', tabindex: 0 }, fb),
+      h('section', { class: 'card' }, h('h2', null, 'Feedback for the expert'), h('p', { class: 'hint' }, 'Built from your verdicts, notes, unticked checklist items, the points you kept from the AI, and the house-rule flags.'), h('pre', { class: 'ifb', tabindex: 0 }, fb),
         h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => copy(fb, 'Feedback copied.') }, 'Copy feedback'), h('button', { class: 'btn sm ghost', onclick: () => saveFile(stem(s) + '-feedback.txt', fb) }, 'Download')))),
     h('section', { class: 'card' }, h('h2', null, 'Bring it into ' + here.name, can ? null : h('span', { class: 'stchip st-rev' }, 'locked')),
       h('p', { class: 'hint' }, 'Rows are added to this project’s My rubric tab, marked as coming from this expert. Rows already there with the same wording are skipped. If this project has no prompt yet, this prompt becomes its prompt. Otherwise it is added as a second document you can click through on the Draft tab.'),
@@ -547,7 +547,7 @@ function renderHome() {
       all.length ? h('div', { class: 'isubs' }, all.map(s => { const st = status(s); return h('button', { class: 'isub', onclick: () => { IN.cur = s.id; IN.step = 'plug'; IN.only = false; render(); window.scrollTo(0, 0); } }, h('span', { class: 'stchip ' + st[1] }, st[0]), h('b', null, s.title || 'Untitled submission'), mismatch(s) ? h('span', { class: 'stchip st-rev', title: 'The project guard thinks this belongs to another project. Open it to see why.' }, '⚠ reads like ' + mismatch(s).ws.name) : null, h('span', { class: 'f' }, (s.expert || 'No expert named') + ' · ' + s.rows.length + (s.rows.length === 1 ? ' row · ' : ' rows · ') + splitSents(s.prompt).length + (splitSents(s.prompt).length === 1 ? ' sentence' : ' sentences'))); }))
         : h('div', null, h('p', { class: 'empty' }, 'No submissions yet. This list belongs to ' + p.name + ' only.'), h('div', { class: 'row' }, h('button', { class: 'btn', onclick: newSub }, 'Add the first submission')))),
     guardCard(p),
-    h('p', { class: 'privacy' }, h('span', { id: 'inSave' }), ' When you ask Claude for a read, the page sends it the prompt and rubric rows of that submission.')
+    h('p', { class: 'privacy' }, h('span', { id: 'inSave' }), AIN(' When you ask the AI for a read, the page sends it the prompt and rubric rows of that submission.'))
   ];
 }
 
@@ -574,5 +574,5 @@ function make(pid, o) { const s = Object.assign({ id: uid('s'), title: '', exper
 const open = id => { IN.cur = id; IN.step = 'plug'; IN.only = false; render(); window.scrollTo(0, 0); };
 /* the list as the account has it, so that nothing is made twice. Goes on without it after a while */
 const ready = async () => { for (let i = 0; i < 40 && !IN.ready && (col() || !CAP.dbKnown); i++) { sync(); await new Promise(r => setTimeout(r, 250)); } };
-window.__intake = { IN, sync, file, move, enter, drop, dropIds, owner, make, open, ready, touch, rowsFromTable, rowsFromLines, xlsxLib, headAt };
+window.__intake = { IN, status, sync, file, move, enter, drop, dropIds, owner, make, open, ready, touch, rowsFromTable, rowsFromLines, xlsxLib, headAt };
 })();

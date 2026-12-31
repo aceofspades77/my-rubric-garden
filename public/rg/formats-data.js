@@ -58,7 +58,7 @@ function rparse(b, o) {
 }
 on('rds rdata rda', async (F, x, blob) => {
   if (blob.size > 200e6) return false; let b = await K.bytes(blob); if (K.gz(b)) b = await K.inflate(b, 'gzip'); const env = /^RD[XA][23]\n/.test(latin(b.subarray(0, 5))), o = env ? 5 : 0;
-  if (b[o] !== 0x58 || b[o + 1] !== 10) { K.report(F, 'R', 'R DATA "' + F.name + '". It is packed in a way this page cannot open, so it was NOT read.', 'not readable here', ['Only its name and size are known.']); F.tip = 'Save it again in R with saveRDS(x, "file.rds"), or as a CSV, and Claude can read it.'; return; }
+  if (b[o] !== 0x58 || b[o + 1] !== 10) { K.report(F, 'R', 'R DATA "' + F.name + '". It is packed in a way this page cannot open, so it was NOT read.', 'not readable here', ['Only its name and size are known.']); F.tip = AIN('Save it again in R with saveRDS(x, "file.rds"), or as a CSV, and the AI can read it.'); return; }
   const { top, R } = rparse(b, o + 2), objs = env && Array.isArray(top) ? top : [[baseOf(F.name).replace(/\.[^.]+$/, ''), top]], L = [], cls = q => q && q.A && q.A.class && q.A.class.v ? q.A.class.v.join('/') : '';
   const col = q => { if (!q || !Array.isArray(q.v)) return []; const c = cls(q); if (/factor/.test(c)) return q.v.map(k => k == null ? '' : q.A.levels.v[k - 1]); if (c === 'Date') return q.v.map(k => k == null ? '' : iso(k * 864e5)); if (/POSIXct/.test(c)) return q.v.map(k => k == null ? '' : iso(k * 1000, true)); return q.v.map(k => k == null ? '' : typeof k === 'object' ? '(list)' : k); };
   for (const [nm, q] of objs.slice(0, 60)) {

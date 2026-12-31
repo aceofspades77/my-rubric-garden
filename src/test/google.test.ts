@@ -20,7 +20,10 @@ async function ask(token: string, body: object) {
       body: JSON.stringify(body),
     }),
   );
-  return { status: res.status, ...((await res.json()) as Record<string, any>) } as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  return { status: res.status, ...((await res.json()) as Record<string, any>) } as Record<
+    string,
+    any
+  >; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 const tool = (token: string, name: string, input: object) =>
   ask(token, { do: "tool", name, input });
@@ -54,6 +57,17 @@ describe("connecting a Google account", () => {
     expect(q.get("access_type")).toBe("offline");
     expect(q.get("redirect_uri")).toBe("https://garden.test/google");
     expect(q.get("state")).not.toContain(ANN);
+  });
+  it("goes on with the account somebody just signed in with", async () => {
+    const { url } = (await ask(ann, {
+      do: "start",
+      origin: "https://garden.test",
+      hint: "ann@gmail.test",
+    })) as unknown as { url: string };
+    const q = new URL(url).searchParams;
+    expect(q.get("login_hint")).toBe("ann@gmail.test");
+    expect(q.get("prompt")).toBe("consent");
+    expect(new URL(await begin(ann)).searchParams.get("prompt")).toBe("consent select_account");
   });
   it("connects, says which account, and keeps the key sealed", async () => {
     expect(await connect(ann, "ann@gmail.test")).toMatchObject({ email: "ann@gmail.test" });
@@ -156,6 +170,18 @@ describe("the tools", () => {
     expect(await tool(ann, "get_file_metadata", at)).toMatchObject({ code: "google_off" });
     g.fail = (url) => (url.includes("/drive/") ? "drop" : null);
     expect(await tool(ann, "get_file_metadata", at)).toMatchObject({ code: "server_unavailable" });
+  });
+  it("hands out what Google's file window needs, to people with a connected account only", async () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "123456-abc.apps.googleusercontent.com");
+    expect(await ask(ann, { do: "pick" })).toMatchObject({ code: "google_off" });
+    vi.stubEnv("GOOGLE_PICKER_KEY", "picker-key");
+    const kit = await ask(ann, { do: "pick" });
+    expect(kit).toMatchObject({ key: "picker-key", app: "123456" });
+    expect(g.access.get(kit["token"] as string)).toBe("ann@gmail.test");
+    expect(await ask(ann, { do: "status" })).toMatchObject({ pick: true });
+    await ask(ann, { do: "unlink" });
+    expect(await ask(ann, { do: "pick" })).toMatchObject({ code: "google_none" });
+    expect(await ask("h.e30.s", { do: "pick" })).toMatchObject({ status: 401 });
   });
   it("refuses tools and ids that do not exist", async () => {
     expect(await tool(ann, "constructor", {})).toMatchObject({ code: "invalid_argument" });

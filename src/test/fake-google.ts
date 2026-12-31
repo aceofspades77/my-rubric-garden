@@ -11,6 +11,8 @@ interface File {
   owner: string;
   app: boolean;
   text: string;
+  /** [key, value], as developer metadata of the whole Sheet */
+  marks: [string, string][];
   tabs: { id: number; title: string; rows: number; cells: string[][] }[];
   rev: number;
   looks: Any[];
@@ -24,6 +26,16 @@ export function fakeGoogle(owners: Record<string, string>) {
   const g = {
     files: new Map<string, File>(),
     links: new Map<string, Any>(),
+    /** person -> role. Somebody who is not in here is not on the list */
+    roles: new Map<string, string>(Object.values(owners).map((id) => [id, "owner"])),
+    people: new Map<string, string>([["owner@example.test", "owner"]]),
+    /** `${person} ${provider}` -> row */
+    ai: new Map<string, Any>(),
+    locks: new Map<string, { holder: string; until: number }>(),
+    /** answers for other hosts, such as Anthropic and OpenAI */
+    other: null as
+      | null
+      | ((rq: Request, body: string) => Response | null | Promise<Response | null>),
     /** refresh token -> account */
     keys: new Map<string, string>(),
     access: new Map<string, string>(),
@@ -52,6 +64,7 @@ export function fakeGoogle(owners: Record<string, string>) {
         app: true,
         text: "",
         tabs: [],
+        marks: [],
         rev: 1,
         looks: [],
         ...f,
@@ -85,12 +98,76 @@ export function fakeGoogle(owners: Record<string, string>) {
     if (f) return f;
 
     /* the app's own backend */
-    if (u.pathname === "/rest/v1/rpc/is_allowed_owner") return reply(200, !!person(rq.headers));
+    const who = person(rq.headers);
+    const role = who ? (g.roles.get(who) ?? null) : null;
+    if (u.pathname === "/rest/v1/rpc/is_allowed_owner") return reply(200, role !== null);
+    if (u.pathname === "/rest/v1/rpc/garden_role") return reply(200, role);
+    if (u.pathname === "/rest/v1/rpc/garden_lock") {
+      const q = data();
+      const had = g.locks.get(`${who} ${q["p_id"]}`);
+      if (had && had.holder !== q["p_holder"] && had.until > Date.now())
+        return reply(200, { mine: false, left: had.until - Date.now(), turn: 1 });
+      const until = Date.now() + Math.max(1000, q["p_ms"] as number);
+      g.locks.set(`${who} ${q["p_id"]}`, { holder: q["p_holder"] as string, until });
+      return reply(200, { mine: true, left: until - Date.now(), turn: 1 });
+    }
+    const merge = /merge-duplicates/.test(rq.headers.get("prefer") ?? "");
+    if (u.pathname === "/rest/v1/garden_people") {
+      if (role !== "owner") return rq.method === "GET" ? reply(200, []) : reply(403, {});
+      if (rq.method === "GET")
+        return reply(
+          200,
+          [...g.people].map(([email, r]) => ({ email, role: r })),
+        );
+      if (rq.method === "POST") {
+        // putting a row in the place of another needs the right to change rows, which nobody has on this table
+        if (merge) return reply(403, { code: "42501" });
+        const { email } = data() as { email: string };
+        if (g.people.has(email)) return reply(409, { code: "23505" });
+        g.people.set(email, "guest");
+        return new Response(null, { status: 201 });
+      }
+      const email = (u.searchParams.get("email") ?? "").replace("eq.", "");
+      if (g.people.get(email) === "guest") g.people.delete(email);
+      return new Response(null, { status: 204 });
+    }
+    if (u.pathname === "/rest/v1/rpc/ai_use") {
+      const to = data()["p_provider"] as string;
+      if (!g.ai.has(`${who} ${to}`)) return reply(200, false);
+      for (const [k, v] of g.ai) if (k.startsWith(`${who} `)) v["active"] = k === `${who} ${to}`;
+      return reply(200, true);
+    }
+    if (u.pathname === "/rest/v1/ai_links") {
+      if (!role) return rq.method === "GET" ? reply(200, []) : reply(403, {});
+      const one = u.searchParams.get("provider")?.replace("eq.", "");
+      const mine = [...g.ai].filter(
+        ([k, v]) => k.startsWith(`${who} `) && (!one || v["provider"] === one),
+      );
+      if (rq.method === "GET")
+        return reply(
+          200,
+          mine.map(([, v]) => v),
+        );
+      if (rq.method === "DELETE") {
+        for (const [k] of mine) g.ai.delete(k);
+        return new Response(null, { status: 204 });
+      }
+      if (rq.method === "PATCH") {
+        for (const [, v] of mine) Object.assign(v, data());
+        return new Response(null, { status: 204 });
+      }
+      const row = data();
+      if (row["user_id"] !== who) return reply(403, {});
+      const k = `${who} ${row["provider"]}`;
+      if (g.ai.has(k) && !merge) return reply(409, { code: "23505" });
+      g.ai.set(k, { active: false, ...g.ai.get(k), ...row });
+      return new Response(null, { status: 201 });
+    }
     if (u.pathname === "/rest/v1/google_links") {
-      const who = person(rq.headers);
-      if (!who) return reply(200, []);
+      if (!who || !role) return reply(200, []);
       if (rq.method === "POST") {
         if (data()["user_id"] !== who) return reply(403, {});
+        if (g.links.has(who) && !merge) return reply(409, { code: "23505" });
         g.links.set(who, data());
         return new Response(null, { status: 201 });
       }
@@ -101,6 +178,14 @@ export function fakeGoogle(owners: Record<string, string>) {
         return new Response(null, { status: 204 });
       }
       return reply(200, row ? [row] : []);
+    }
+
+    if (!u.host.endsWith("googleapis.com")) {
+      const a = await g.other?.(
+        new Request(rq.url, { method: rq.method, headers: rq.headers }),
+        body,
+      );
+      if (a) return a;
     }
 
     /* accounts */
@@ -236,6 +321,10 @@ export function fakeGoogle(owners: Record<string, string>) {
       if (!rest)
         return reply(200, {
           properties: { title: x.name },
+          developerMetadata: x.marks.map(([metadataKey, metadataValue]) => ({
+            metadataKey,
+            metadataValue,
+          })),
           sheets: x.tabs.map((t) => ({ properties: { sheetId: t.id, title: t.title } })),
         });
       if (rest === ":batchUpdate") {
@@ -243,6 +332,8 @@ export function fakeGoogle(owners: Record<string, string>) {
           const add = r["addSheet"]?.properties as Any | undefined;
           const set = r["updateSheetProperties"]?.properties as Any | undefined;
           const more = r["appendDimension"] as Any | undefined;
+          const mark = r["createDeveloperMetadata"]?.developerMetadata as Any | undefined;
+          if (mark) x.marks.push([mark["metadataKey"] as string, mark["metadataValue"] as string]);
           if (add) {
             if (x.tabs.some((t) => t.title === add["title"]))
               return no(400, `A sheet with the name "${add["title"]}" already exists.`);

@@ -18,6 +18,7 @@ body.landing>.top,body.landing>main,body.landing>#exBanner,body.landing>#driveBa
 #landing .way:hover{transform:translateY(-3px);box-shadow:var(--shadow),0 26px 50px -26px rgba(110,52,62,.7)} #landing .way:focus-visible{border-radius:26px}
 #landing .way svg{width:4rem;height:4rem;grid-row:span 2;filter:drop-shadow(0 6px 8px rgba(110,52,62,.3));transition:transform .5s ease} #landing .way:hover svg{transform:rotate(72deg)}
 #landing .way b{font-family:var(--display);font-size:1.5rem;font-weight:600;line-height:1.2;color:var(--accent-deep)} #landing .way.pm b{color:var(--im-ink)} #landing .way span{margin-top:.3rem;line-height:1.5}
+#landing .first{margin:0;color:var(--ink2)}
 @media (max-width:360px){.toolsr{flex-wrap:wrap} #earn{max-width:100%;flex-wrap:wrap}}
 @media (max-width:760px){#landing .ways{grid-template-columns:minmax(0,1fr)}} @media (prefers-reduced-motion:reduce){#landing .way,#landing .way svg{transition:none}}
 body.manager #tabs button:not([data-tab="intake"]),body.manager #gardenBack,body.manager #prog{display:none!important}
@@ -27,9 +28,10 @@ function show() {
   document.body.classList.add('landing'); document.body.classList.remove('manager'); if (document.getElementById('landing')) return;
   const el = document.createElement('div'); el.id = 'landing'; el.setAttribute('role', 'main');
   el.innerHTML = '<div class="hero">' + flower('lg0', '#f6b9c4', '#b25f6c') + '<h1 id="landT" tabindex="-1">Rubric Garden</h1><p>Choose how you want to work.</p></div><div class="ways">'
-    + '<button type="button" class="way sp" data-role="specialist">' + flower('lg1', '#ffd3a6', '#d9775f') + '<b>Specialist</b><span>Write and refine rubrics. Load a prompt, draft rows with Claude, keep a library and work through graded rounds.</span></button>'
-    + '<button type="button" class="way pm" data-role="manager">' + flower('lg2', '#cfc6fb', '#6f63d2') + '<b>Project manager</b><span>Collect what your specialists wrote in Google, see who still owes something, vet their prompts and rubrics, and bring them into a project.</span></button></div>';
-  el.addEventListener('click', e => { const b = e.target.closest('[data-role]'); if (b) enter(b.dataset.role); }); document.body.prepend(el);
+    + '<button type="button" class="way sp" data-role="specialist">' + flower('lg1', '#ffd3a6', '#d9775f') + '<b>Specialist</b><span>Write and refine rubrics. Load a prompt, draft rows with the AI, keep a library and work through graded rounds.</span></button>'
+    + '<button type="button" class="way pm" data-role="manager">' + flower('lg2', '#cfc6fb', '#6f63d2') + '<b>Project manager</b><span>Collect what your specialists wrote in Google, see who still owes something, vet their prompts and rubrics, and bring them into a project.</span></button></div>'
+    + '<p class="first">First time here? <button type="button" class="link" id="landSetup">Set up</button></p>';
+  el.addEventListener('click', e => { const b = e.target.closest('[data-role]'); if (b) enter(b.dataset.role); else if (e.target.closest('#landSetup')) { enter('specialist'); setTab('setup'); } }); document.body.prepend(el);
 }
 const store = (s, k, v) => { try { window[s].setItem(k, v); } catch (e) { } };   // s is the name of the storage: where site data is blocked, even reading window.localStorage throws
 function enter(r) {

@@ -42,3 +42,15 @@ It sees only the files it made itself.
 It needs a Google OAuth client of type Web application, with `<the site's address>/google` as authorized redirect URI, the
 Drive, Docs and Sheets APIs turned on, and the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Without them the site
 shows no Google buttons. A new client secret means that everybody connects once more.
+
+## People, and who answers their questions
+
+The owner lets people in on the More tab. Everybody has their own projects, their own Google account and their own AI account:
+a linked Claude Console organization, a Claude API key (both Claude Fable 5.2), or an OpenAI API key (GPT-6.3 Astra). Lovable
+credits and the site's own `ANTHROPIC_API_KEY` are for the owner's questions only.
+
+| Secret | What for |
+| --- | --- |
+| `GARDEN_SEAL_KEY` | 32 or more random characters. Without it nobody can bring an AI account. A new one means that everybody connects again |
+| `GOOGLE_PICKER_KEY` | A Google API key for the Google Picker API, limited to this site and docs.google.com. Without it only new files can be made |
+| `CLAUDE_APP_ID`, `CLAUDE_APP_SECRET` | An OAuth app in the Claude Console with Linked billing, redirect address `<the site's address>/claude`. Needs `ANTHROPIC_API_KEY` of the same organization. Without them, linking is not offered |

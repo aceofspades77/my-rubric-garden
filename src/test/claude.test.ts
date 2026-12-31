@@ -45,7 +45,7 @@ async function ask(question: object): Promise<AnswerEvent[]> {
     ...question,
   });
   const out: AnswerEvent[] = [];
-  for await (const e of answer(q, new AbortController().signal)) out.push(e);
+  for await (const e of answer(q, { by: "lovable" }, new AbortController().signal)) out.push(e);
   return out;
 }
 

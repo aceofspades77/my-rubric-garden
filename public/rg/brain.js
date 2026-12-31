@@ -7,7 +7,7 @@
    door(s) wraps the page's link to Claude. index.html puts it innermost, before files-later.js and claude-work.js. Loaded by index.html. */
 (function () {
 'use strict';
-const MODEL = 'claude-fable-5-2', NAME = 'Claude Fable 5.2', MARK = 'HOW TO THINK ABOUT THIS REQUEST.';
+const MODEL = 'claude-fable-5-2', MARK = 'HOW TO THINK ABOUT THIS REQUEST.';
 const LEAD = [MARK + ' Do this silently first, then answer.',
   ' - Work out from the material below what field this project belongs to, who will use the result, and what a leading specialist in exactly that field knows, checks and takes for granted. Reason as that specialist. Start fresh: do not assume it resembles any other project.',
   ' - Let the project set the standard: its own terms, units, methods, instructions and known traps come before general habits.',
@@ -27,6 +27,6 @@ function door(s) {
   w.limits = () => s.limits();
   return w;
 }
-const line = () => 'Every request asks for ' + NAME + ' at high effort, the most a page can ask for, and Claude works out the field and its standards afresh from each project.' + (last === 'yes' ? ' ' + NAME + ' wrote the last answer.' : last === 'no' ? ' The last answer came from another Claude model, because ' + NAME + ' was not available.' : '');
+const line = () => 'Every request asks for the most capable AI model this page can use, at the highest effort it can ask for. The AI works out the field and its standards afresh from each project.' + (last === 'yes' ? ' That model wrote the last answer.' : last === 'no' ? ' The last answer came from another model, because that one was not available.' : '');
 window.__brain = { door, line, MODEL, MARK };   /* MARK: custom.js reads it, so that a box somebody fills in cannot hold these words and keep the lead out of a request */
 })();

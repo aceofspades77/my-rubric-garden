@@ -60,12 +60,12 @@ async function google(server, tool, input) {
 function say(e) {
   const c = e && e.code, s = (e && e.server) || 'Google', m = clip(String((e && e.message) || ''), 160);
   if (c === 'plain') return e.message;
-  if (/server_not_(connected|found)/.test(c)) return s + ' is not connected to your Claude account. Add it under connectors in claude.ai, then try again.';
-  if (c === 'needs_reauth') return s + ' needs you to sign in again. Do that under connectors in claude.ai, then try again.';
-  if (c === 'selection_required') return 'You have more than one ' + s + ' connection. Choose one when Claude asks, then try again.';
+  if (/server_not_(connected|found)/.test(c)) return s + ' is not connected to your account. Add it in your connector settings, then try again.';
+  if (c === 'needs_reauth') return s + ' needs you to sign in again. Do that in your connector settings, then try again.';
+  if (c === 'selection_required') return 'You have more than one ' + s + ' connection. Choose one when you are asked, then try again.';
   if (/not_in_manifest|approval_required|consent_required/.test(c)) return 'This page has not been allowed to use ' + s + ' yet. Try again and choose Allow.';
-  if (/not_granted|capability_/.test(c)) return 'This view cannot reach your Google connection. Open the page inside claude.ai, or use a file from your computer.';
-  if (/blocked_by_policy|self_only/.test(c)) return 'Your organization or Claude does not allow this page to use ' + s + '.';
+  if (/not_granted|capability_/.test(c)) return 'This view cannot reach your Google connection. Open the page from its original link, or use a file from your computer.';
+  if (/blocked_by_policy|self_only/.test(c)) return 'Your organization or this platform does not allow this page to use ' + s + '.';
   if (/server_unavailable|rate_limited|upstream_error/.test(c)) return s + ' did not answer in time. Try again in a moment.';
   if (c === 'response_too_large') return 'This file is too large to fetch here. Download it from Google and add it from your computer.';
   if (c === 'tool_error') return /quota|rate.?limit|\b429\b|too many|exhausted/i.test(m) ? s + ' is asked too often right now. Try again in a minute.' : /not found|404|permission|403|access/i.test(m) ? 'Google cannot open this with your connected account. Ask its owner to share it with that account, or use a file from your computer.' : m ? s + ' answered: ' + m : s + ' answered with an error and gave no reason. Try again. If it stays, check that the file is shared with your connected Google account.';
@@ -117,7 +117,7 @@ async function claudeLook(D, tasks, pid) {
     'Each line below starts with its number. Point at lines. Never write the content yourself.', '', 'DOCUMENT LINES:', ...L, '',
     'What was already found: ' + (tasks.length ? JSON.stringify(tasks.map(t => ({ task: t.title, lines: t.at, specialists: t.people.map(m => ({ name: m.name, missing: PARTS.map(x => x[0]).filter(k => !m[k] && !(k === 'rubric' && m.rubricUrl)) })) }))) : 'nothing'), '',
     'Reply with only a JSON array, one item per task: {"title":[first,last],"dri":[first,last],"avail":[first,last],"target":[first,last],"apps":[first,last],"inputs":[first,last],"people":[{"name":"<exactly as written>","line":<a line where the name stands>,"domain":[first,last],"timer":[first,last],"inputs":[first,last],"prompt":[first,last],"rubric":[first,last]}]}. Use null for a part that is not filled in or that you are not sure about. Leave heading lines out of a range.'].join('\n');
-  let a; try { a = await CAP.sample.json(ask, { cache: false, pid }); } catch (e) { return { note: 'Claude could not look at the document this time, so only the parts in the usual template were found.', ok: false }; }
+  let a; try { a = await CAP.sample.json(ask, { cache: false, pid }); } catch (e) { return { note: AIN('The AI could not look at the document this time, so only the parts in the usual template were found.'), ok: false }; }
   const spans = new Map(), span = (m, r) => { if (r) spans.set(m, [...(spans.get(m) || []), r]); }, taken = (m, r) => [...spans].some(([o, L]) => o !== m && L.some(x => r[0] <= x[1] && r[1] >= x[0])); for (const t of tasks) for (const m of t.people) span(m, m.at && m.at.all);   // a specialist's block is theirs alone
   const pick = (r, from, to) => { if (!Array.isArray(r) || !r.length) return ''; const x = +r[0], y = r[1] == null ? x : +r[1]; if (!Number.isInteger(x) || !Number.isInteger(y) || x < from || y > to || y < x || y - x > 400) return ''; return R.clean(D.lines.slice(x, y + 1).map(l => l.t).join('\n')); }; let got = 0;
   for (const c of (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object')) {
@@ -132,13 +132,13 @@ async function claudeLook(D, tasks, pid) {
         if (k === 'rubric') { const u = D.lines.slice(q[k][0], (q[k][1] == null ? q[k][0] : q[k][1]) + 1).flatMap(l => l.u).find(x => (R.google(x) || {}).k === 'gsheet'); if (u) m.rubricUrl = u; } m[k] = v; (m.by = m.by || {})[k] = 1; got++; }
     }
   }
-  return { ok: true, note: [got ? 'Claude found ' + plural(got, 'more part') + ' that did not follow the template. They are marked, so check them.' : '', short ? 'The document is very long, so Claude looked at the first part only.' : ''].filter(Boolean).join(' ') };
+  return { ok: true, note: [got ? AIN('The AI found ') + plural(got, 'more part') + ' that did not follow the template. They are marked, so check them.' : '', short ? AIN('The document is very long, so the AI looked at the first part only.') : ''].filter(Boolean).join(' ') };
 }
 
 /* ---------- reading the tasking document ---------- */
 const busy = async (pid, text, fn) => { const m = me(pid); if (m.busy) return; m.busy = text; m.err = ''; draw(pid); try { return await fn(m); } catch (e) { m.err = say(e); m.errG = !!(e && e.server); } finally { m.busy = ''; draw(pid); } };
 const step = (pid, t) => { if (!me(pid).busy) return; me(pid).busy = t; const el = document.getElementById('pmBusy'); if (el && S.cur === pid) el.textContent = t + '\u2026'; };
-async function readTasks(pid, D) { step(pid, 'Reading "' + clip(D.name, 60) + '"'); const T = R.read(D); if (CAP.sample) step(pid, 'Claude is looking for what the template does not show'); const look = await claudeLook(D, T, pid); look.text = D.lines.map(l => l.t).join('\n'); look.note = [look.note, (D.odd || '').trim()].filter(Boolean).join(' '); return { T, look }; }
+async function readTasks(pid, D) { step(pid, 'Reading "' + clip(D.name, 60) + '"'); const T = R.read(D); if (CAP.sample) step(pid, AIN('The AI is looking for what the template does not show')); const look = await claudeLook(D, T, pid); look.text = D.lines.map(l => l.t).join('\n'); look.note = [look.note, (D.odd || '').trim()].filter(Boolean).join(' '); return { T, look }; }
 /* only what is needed is kept. The prompts themselves go whole into the submissions */
 const slim = t => { const c = JSON.parse(JSON.stringify(t)); delete c.at; for (const m of c.people) { delete m.at; m.wrote = m.prompt ? 1 : 0; delete m.prompt; m.rubric = String(m.rubric || '').slice(0, 400); m.inputs = String(m.inputs || '').slice(0, 60000); } for (const k of ['finalPrompt', 'finalRubric', 'finalInputs', 'brain']) c[k] = String(c[k] || '').slice(0, 400); for (const k of ['inputs', 'apps', 'avail']) c[k] = String(c[k] || '').slice(0, 60000); return c; };
 /* the same person has the same key on every device */
@@ -147,7 +147,7 @@ const match = (T, key, tab) => T.find(t => tab && t.tab === tab && R.words(t.tit
 async function start(pid, src, file) {
   await busy(pid, 'Opening the document', async m => {
     const D = file ? await docOfFile(file) : await docOf(src), { T, look } = await readTasks(pid, D); if (!now(pid)) return;
-    if (!T.length) throw bad('No task was found in "' + clip(D.name, 80) + '". ' + (CAP.sample ? 'It holds neither the headings of the tasking template nor anything Claude recognized as a task.' : 'Its headings do not match the tasking template, and Claude is not available in this view to look further.'));
+    if (!T.length) throw bad('No task was found in "' + clip(D.name, 80) + '". ' + (CAP.sample ? AIN('It holds neither the headings of the tasking template nor anything the AI recognized as a task.') : 'Its headings do not match the tasking template, and no AI is available in this view to look further.'));
     const from = { k: file ? 'file' : src.k, id: file ? '' : src.id, mime: (src && src.mime) || '', name: clip(D.name, 160) }, p = now(pid), w = R.words(p.name).join(' '); m.busy = ''; draw(pid);
     let t = p.pm ? match(T, p.pm.key, p.pm.src.id === from.id ? p.pm.t.tab : '') : T.length === 1 ? T[0] : T.find(x => { const y = R.words(x.title).join(' '); return y && w && (y === w || (w.length > 5 && y.includes(w)) || (y.length > 5 && w.includes(y))); });
     if (!t) { const c = await choose(T, p); if (!c) return; if (c === 'all') { await everyTask(T, from, look); return; } t = c; } m.busy = 'Filling in'; draw(pid); await take(pid, from, t, look, T.length);
@@ -238,7 +238,7 @@ const textOf = D => D.lines.map(l => l.t).join('\n').replace(/\n{3,}/g, '\n\n').
 const sizeOf = t => { const c = (t.match(/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/g) || []).length; return c > 20 ? plural(t.replace(/\s/g, '').length, 'character') : plural((t.match(/\S+/g) || []).length, 'word'); };
 /* one of: ok, look (there, but somebody should check it), miss, skip */
 function stateOf(p, m, k) {
-  if (U(p).skip[m.key + ':' + k]) return ['skip', 'not needed']; const s = subOf(p.id, m.key), r = p.pm.rub[m.key] || {}, o = U(p).own[m.key] || {}, by = m.by && m.by[k] ? 'found by Claude, please check' : '';
+  if (U(p).skip[m.key + ':' + k]) return ['skip', 'not needed']; const s = subOf(p.id, m.key), r = p.pm.rub[m.key] || {}, o = U(p).own[m.key] || {}, by = m.by && m.by[k] ? 'found by the AI, please check' : '';
   if ((k === 'prompt' && (m.wrote || o.prompt) || k === 'rubric' && r.n > 0) && binned(p, m.key)) return ['skip', away(p, m.key)];
   /* a third entry says why a part that is "there" still is not in: 'unread' (it could not be read, and nothing of it is here), 'gone' (it was taken out of the document again; what was taken in before stays here) */
   if (k === 'prompt') { if (r.perr) return s && s.prompt.trim() ? ['look', r.perr] : ['look', r.perr, 'unread']; if (s && s.prompt.trim()) return !m.wrote && !o.prompt && s.pm && s.pm.prompt ? ['look', 'no longer in the document. The text taken in before is kept here', 'gone'] : by && !o.prompt ? ['look', by] : ['ok', sizeOf(s.prompt)]; return ['miss', '']; }
@@ -246,7 +246,7 @@ function stateOf(p, m, k) {
   const v = String(m[k] || '').trim(); if (!v) return ['miss', '']; if (R.UNSURE.test(v) && v.length < 160) return ['miss', clip(v, 90)]; if (by) return ['look', clip(v, 80) + ' (' + by + ')'];
   if (k === 'timer') return /[0-9a-f]{8}-/i.test(v) ? ['ok', clip(v, 13)] : ['look', clip(v, 60)]; if (k === 'inputs') { const L = lacking(p, m); return L.length ? ['look', 'not in the folder yet: ' + clip(L.join(', '), 160)] : ['ok', clip(v.replace(/\s+/g, ' '), 80)]; } return ['ok', clip(v, 90)];
 }
-const leadState = (p, k) => { const t = p.pm.t, v = String(t[k] || (k === 'inputs' ? t.folder : '') || '').trim(); return U(p).skip['dri:' + k] ? ['skip', 'not needed'] : !v || (R.UNSURE.test(v) && v.length < 160) ? ['miss', clip(v, 90)] : t.by && t.by[k] ? ['look', clip(v.replace(/\s+/g, ' '), 80) + ' (found by Claude, please check)'] : ['ok', clip(v.replace(/\s+/g, ' '), 80)]; };
+const leadState = (p, k) => { const t = p.pm.t, v = String(t[k] || (k === 'inputs' ? t.folder : '') || '').trim(); return U(p).skip['dri:' + k] ? ['skip', 'not needed'] : !v || (R.UNSURE.test(v) && v.length < 160) ? ['miss', clip(v, 90)] : t.by && t.by[k] ? ['look', clip(v.replace(/\s+/g, ' '), 80) + ' (found by the AI, please check)'] : ['ok', clip(v.replace(/\s+/g, ' '), 80)]; };
 function owed(p) { return { people: p.pm.t.people.map(m => { const st = PARTS.map(x => [x[0], stateOf(p, m, x[0])]), of = f => st.filter(f).map(x => x[0]); return { key: m.key, name: m.name, miss: of(x => x[1][0] === 'miss'), unread: of(x => x[1][2] === 'unread'), gone: of(x => x[1][2] === 'gone') }; }), lead: LEAD.map(x => x[0]).filter(k => leadState(p, k)[0] === 'miss') }; }
 const finalMiss = p => FINAL.map(x => x[0]).filter(k => !String(p.pm.t[k] || (k === 'finalRubric' ? p.pm.t.finalRubricUrl : '') || '').trim());
 function reminder(p, name, miss, isLead) {
@@ -325,7 +325,7 @@ const assign = (L, people, name) => new Promise(res => { let close; const end = 
 async function find(pid) {   // the big button
   const p = now(pid), m = me(pid); if (m.busy) return; if (p.pm && p.pm.src.k !== 'file') { await start(pid, p.pm.src); return; }
   let L = []; await busy(pid, 'Looking for tasking documents in your Google Drive', async () => { L = await search("(fullText contains 'Proposed prompt text' or title contains 'Tasking') and (" + DOCT.slice(0, 3).map(t => "mimeType = '" + t + "'").join(' or ') + ')', 'modifiedTime desc', 15); if (!L.length) throw bad('No tasking document was found in your Google Drive. Paste its link, or use a PDF or Word file.'); }); if (!L.length) return;
-  const f = L.length === 1 ? (await askConfirm('Claude found \u201c' + L[0].name + '\u201d' + (L[0].who ? ' by ' + L[0].who : '') + '. Read it for \u201c' + p.name + '\u201d?', 'Read it') ? L[0] : null) : await new Promise(res => { let close; const end = v => { close(); res(v); }; close = modal(h('div', null, h('h2', null, 'Which tasking document?'), h('div', { class: 'pmpick' }, L.map(x => h('button', { class: 'isub', type: 'button', onclick: () => end(x) }, h('b', null, x.name), h('span', { class: 'f' }, [x.who, x.mod ? 'changed ' + ago(Date.parse(x.mod)) : ''].filter(Boolean).join(' \u00b7 '))))), h('div', { class: 'mrow' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => end(null) }, 'Cancel'))), { onClose: () => res(null) }); });
+  const f = L.length === 1 ? (await askConfirm(AIN('The AI found \u201c') + L[0].name + '\u201d' + (L[0].who ? ' by ' + L[0].who : '') + '. Read it for \u201c' + p.name + '\u201d?', 'Read it') ? L[0] : null) : await new Promise(res => { let close; const end = v => { close(); res(v); }; close = modal(h('div', null, h('h2', null, 'Which tasking document?'), h('div', { class: 'pmpick' }, L.map(x => h('button', { class: 'isub', type: 'button', onclick: () => end(x) }, h('b', null, x.name), h('span', { class: 'f' }, [x.who, x.mod ? 'changed ' + ago(Date.parse(x.mod)) : ''].filter(Boolean).join(' \u00b7 '))))), h('div', { class: 'mrow' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => end(null) }, 'Cancel'))), { onClose: () => res(null) }); });
   if (f) await start(pid, { k: f.mime === G.doc ? 'gdoc' : 'drive', id: f.id, name: f.name, mime: f.mime, size: f.size });
 }
 async function byLink(pid) {
@@ -360,7 +360,15 @@ function others(p) {   // every project that came from a tasking document, at a 
 }
 function drivePart(p) {
   const g = p.gd || {}; if (g.sheet && !g.off && !g.part) return h('p', { class: 'hint' }, 'This project is also kept in your Google Drive. ', out('https://docs.google.com/spreadsheets/d/' + encodeURIComponent(g.sheet) + '/edit', 'Open its file'));
-  return (g.no || g.off) && window.__sheetLink ? h('p', { class: 'hint' }, 'Google can also hold a file with this project\u2019s prompt, rubric and change log. ', h('button', { class: 'link', type: 'button', onclick: () => window.__sheetLink.driveConnect() }, 'Keep this project in Google Drive')) : null;
+  return (g.no || g.off) && window.__sheetLink ? h('p', { class: 'hint' }, 'Google can also hold a file with this project\u2019s prompt, rubric, change log, submissions and chats. ', h('button', { class: 'link', type: 'button', onclick: () => window.__sheetLink.driveConnect() }, 'Keep this project in Google Drive')) : null;
+}
+/* Specialists' files open only when they are shared with the Google account that is connected to Claude. Said before the first look, and again with names when Google refuses some of them */
+const SHUT = /share it with that account/;
+function shareNote(p, q) {
+  const what = 'the tasking document, each rubric sheet and the input folder', acct = 'the Google account you connected to this page';
+  if (!q) return h('div', { class: 'tip', id: 'pmShare', style: 'margin:.7rem 0 .9rem' }, h('b', null, 'Before you start: '), 'ask the owners to share ' + what + ' with ' + acct + AIN('. The AI cannot open them until they do. Viewing access is enough. '), out('https://claude.ai/customize/connectors', 'See which account is connected'));
+  const no = q.t.people.filter(x => SHUT.test((q.rub[x.key] || {}).err || '')).map(x => 'the rubric of ' + x.name); if (SHUT.test((q.rub.final || {}).err || '')) no.push('the final rubric'); if (SHUT.test((dirOf(p) || {}).err || '')) no.push('the input folder');
+  return no.length ? h('div', { class: 'errbox', id: 'pmShare', role: 'status', style: 'margin:.7rem 0 .9rem' }, h('b', null, 'Not shared with you yet: '), no.join(', ') + '. Before you go on, ask the owners to share ' + (no.length > 1 ? 'them' : 'it') + ' with ' + acct + '. Then press ', h('b', null, q.src.k === 'file' ? 'Find and fill in' : 'Look again and fill in'), '. ', out('https://claude.ai/customize/connectors', 'See which account is connected')) : null;
 }
 function home(p) {
   if (!own(p)) return null; const m = me(p.id), q = p.pm && p.pm.t ? p.pm : null, off = !!m.busy; let board = null;
@@ -374,7 +382,8 @@ function home(p) {
       filesPart(p), (q.log || []).length ? h('details', { class: 'pmsec' }, h('summary', { style: 'cursor:pointer;font-weight:700;color:var(--accent-deep)' }, 'What changed in the document'), h('ul', { class: 'pmfiles' }, q.log.map(x => h('li', null, h('span', { class: 'hint in' }, ago(x.at)), x.x)))) : null];
   }
   const live = q && q.src.k !== 'file';
-  return h('section', { class: 'card', id: 'pmDesk' }, h('h2', null, 'From your specialists'), h('p', { class: 'hint' }, q ? ['Read from ', srcUrl(q.src) ? out(srcUrl(q.src), q.src.name) : q.src.name, ' ' + ago(q.at) + '. Their files are only read, never changed.'] : 'Claude looks through the tasking document, fills in what each specialist wrote, and shows who has not filled in their part. Rubrics and input files are followed to Google Sheets and Drive. Their files are only read, never changed.'),
+  return h('section', { class: 'card', id: 'pmDesk' }, h('h2', null, 'From your specialists'), h('p', { class: 'hint' }, q ? ['Read from ', srcUrl(q.src) ? out(srcUrl(q.src), q.src.name) : q.src.name, ' ' + ago(q.at) + '. Their files are only read, never changed.'] : AIN('The AI looks through the tasking document, fills in what each specialist wrote, and shows who has not filled in their part. Rubrics and input files are followed to Google Sheets and Drive. Their files are only read, never changed.')),
+    shareNote(p, q),
     h('div', { class: 'pmgo' }, h('button', { class: 'btn', id: 'pmFind', type: 'button', 'aria-disabled': String(off), style: off ? 'opacity:.55' : null, onclick: () => find(p.id) }, live ? 'Look again and fill in' : 'Find and fill in'), h('input', { class: 'inp', id: 'pmLink', type: 'text', value: m.q, 'aria-label': 'Link or name of the tasking document', placeholder: q ? 'Link of another tasking document' : 'Link or name of the tasking document (optional)', oninput: e => { m.q = e.target.value; }, onkeydown: e => { if (e.key === 'Enter' && !off) byLink(p.id); } }), h('button', { class: 'btn sm ghost', type: 'button', disabled: off, onclick: () => byLink(p.id) }, 'Open'), off ? null : fileBtn(q && !live ? 'Newer PDF or Word file' : 'PDF or Word file', '.pdf,.docx,.txt,.md', f => start(p.id, null, f)), q && !off ? fileBtn('Rubrics from Excel or CSV', '.xlsx,.xls,.xlsm,.csv,.tsv', f => busy(p.id, 'Reading the rubrics', x => workbook(p.id, f, '', x))) : null),
     off ? h('p', { class: 'working', role: 'status' }, h('span', { class: 'spin' }), h('span', { id: 'pmBusy' }, m.busy + '\u2026')) : null, m.err ? h('div', { class: 'errbox', role: 'alert', id: 'pmErr' }, m.err, m.errG ? [' ', out('https://claude.ai/customize/connectors', 'Open my connectors')] : null) : null, m.note && !off ? h('p', { class: 'tip', id: 'pmNote', role: 'status' }, m.note) : null, board, others(p), drivePart(p));
 }

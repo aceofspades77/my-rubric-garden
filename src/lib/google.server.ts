@@ -1,6 +1,14 @@
 import { z } from "zod";
 
-import { backend, isOwnerToken, subjectOf } from "./owner.server";
+import { type Person, Refusal as GoogleError, rows, siteOf } from "./person.server";
+import {
+  fromB64url,
+  seal as sealWith,
+  toB64,
+  toB64url,
+  unseal as unsealWith,
+  utf8,
+} from "./seal.server";
 
 /**
  * Each person's own Google account. The person agrees on Google's page; Google gives this server a lasting key for the
@@ -18,16 +26,7 @@ const TOKEN = "https://oauth2.googleapis.com/token";
 const PATIENCE = 45_000;
 const MAX_FILE = 10_000_000;
 
-/** A failure the page can act on. Its message is shown to the person. */
-export class GoogleError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-    readonly status = 400,
-  ) {
-    super(message);
-  }
-}
+export { GoogleError };
 const again = () =>
   new GoogleError("google_again", "Connect your Google account again, under More", 409);
 
@@ -42,92 +41,17 @@ function needClient() {
   return c;
 }
 
-/* ---------- sealing ---------- */
-const utf8 = new TextEncoder();
-function toB64url(bytes: Uint8Array): string {
-  return toB64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-function toB64(bytes: Uint8Array): string {
-  const parts: string[] = [];
-  for (let i = 0; i < bytes.length; i += 0x8000)
-    parts.push(String.fromCharCode(...bytes.subarray(i, i + 0x8000)));
-  return btoa(parts.join(""));
-}
-const fromB64url = (s: string) =>
-  Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-
-async function sealingKey(): Promise<CryptoKey> {
-  const base = await crypto.subtle.importKey(
-    "raw",
-    utf8.encode(needClient().secret),
-    "HKDF",
-    false,
-    ["deriveKey"],
-  );
-  return crypto.subtle.deriveKey(
-    { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: utf8.encode("garden google") },
-    base,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"],
-  );
-}
-/** use: what it is for and whose it is. Something sealed for one use or person does not open for another. */
-export async function seal(value: unknown, use: string): Promise<string> {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const body = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, additionalData: utf8.encode(use) },
-    await sealingKey(),
-    utf8.encode(JSON.stringify(value)),
-  );
-  const all = new Uint8Array(12 + body.byteLength);
-  all.set(iv);
-  all.set(new Uint8Array(body), 12);
-  return toB64url(all);
-}
-export async function unseal<T>(sealed: string, use: string): Promise<T | null> {
-  const key = await sealingKey();
-  try {
-    const all = fromB64url(sealed);
-    const body = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: all.slice(0, 12), additionalData: utf8.encode(use) },
-      key,
-      all.slice(12),
-    );
-    return JSON.parse(new TextDecoder().decode(body)) as T;
-  } catch {
-    return null;
-  }
-}
-
 /* ---------- the row of the person ---------- */
-interface Person {
-  id: string;
-  token: string;
-}
-/** Whoever may use the garden, checked by the database, or null. */
-export async function personOf(token: string | null): Promise<Person | null> {
-  const id = subjectOf(token);
-  return token && id && (await isOwnerToken(token)) ? { id, token } : null;
-}
-async function links(who: Person, method: string, body?: object): Promise<Response> {
-  const { url, key } = backend();
-  const query = method === "POST" ? "on_conflict=user_id" : `user_id=eq.${who.id}`;
-  const res = await fetch(`${url}/rest/v1/google_links?${query}`, {
+const links = (who: Person, method: string, body?: object) =>
+  rows(
+    who,
+    "google_links",
     method,
-    headers: {
-      apikey: key,
-      authorization: `Bearer ${who.token}`,
-      "content-type": "application/json",
-      ...(method === "POST" ? { prefer: "resolution=merge-duplicates,return=minimal" } : {}),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-    signal: AbortSignal.timeout(PATIENCE),
-  });
-  if (!res.ok)
-    throw new GoogleError("server_unavailable", "Your account did not answer. Try again", 503);
-  return res;
-}
+    method === "POST" ? "on_conflict=user_id" : `user_id=eq.${who.id}`,
+    body,
+  );
+const seal = (value: unknown, use: string) => sealWith(value, use, needClient().secret);
+const unseal = <T>(sealed: string, use: string) => unsealWith<T>(sealed, use, needClient().secret);
 async function linkOf(who: Person): Promise<{ sealed: string; email: string } | null> {
   const rows = (await (await links(who, "GET")).json()) as { sealed: string; email: string }[];
   return rows[0] ?? null;
@@ -141,31 +65,24 @@ interface Begun {
   v: string;
   e: number;
 }
-const redirectOf = (origin: string) => {
-  let u: URL;
-  try {
-    u = new URL(origin);
-  } catch {
-    throw new GoogleError("invalid_argument", "This address cannot be used");
-  }
-  if (u.protocol !== "https:" && u.hostname !== "127.0.0.1" && u.hostname !== "localhost")
-    throw new GoogleError("invalid_argument", "This address cannot be used");
-  return `${u.origin}/google`;
-};
-
-export async function status(who: Person): Promise<{ ready: boolean; email: string | null }> {
-  if (!client()) return { ready: false, email: null };
+/** pick: this site can also open Google's own window for choosing files. */
+export async function status(
+  who: Person,
+): Promise<{ ready: boolean; email: string | null; pick: boolean }> {
+  const pick = pickerKey() !== null;
+  if (!client()) return { ready: false, email: null, pick };
   const link = await linkOf(who);
   // sealed with an older client secret: it cannot be used any more
   const good = link && (await unseal(link.sealed, useOf(who)));
-  return { ready: true, email: good ? link.email || "your Google account" : null };
+  return { ready: true, email: good ? link.email || "your Google account" : null, pick };
 }
 
 /** The address of Google's page where the person chooses an account and agrees. */
-export async function start(who: Person, origin: string): Promise<{ url: string }> {
+/** hint: the address somebody just signed in with, so that Google does not ask for the account again. */
+export async function start(who: Person, origin: string, hint?: string): Promise<{ url: string }> {
   const { id } = needClient();
   const verifier = toB64url(crypto.getRandomValues(new Uint8Array(32)));
-  const redirect = redirectOf(origin);
+  const redirect = `${siteOf(origin)}/google`;
   const begun: Begun = { u: who.id, r: redirect, v: verifier, e: Date.now() + 15 * 60_000 };
   const digest = await crypto.subtle.digest("SHA-256", utf8.encode(verifier));
   const q = new URLSearchParams({
@@ -174,7 +91,8 @@ export async function start(who: Person, origin: string): Promise<{ url: string 
     response_type: "code",
     scope: SCOPES,
     access_type: "offline",
-    prompt: "consent select_account",
+    prompt: hint ? "consent" : "consent select_account",
+    ...(hint ? { login_hint: hint } : {}),
     state: await seal(begun, "state"),
     code_challenge: toB64url(new Uint8Array(digest)),
     code_challenge_method: "S256",
@@ -304,6 +222,20 @@ async function accessFor(who: Person, renew: boolean): Promise<string> {
     until: Date.now() + ((t.expires_in ?? 3600) - 120) * 1000,
   });
   return t.access_token;
+}
+
+const pickerKey = () => process.env["GOOGLE_PICKER_KEY"]?.trim() || null;
+/**
+ * What Google's window for choosing files needs. This is the one time a key goes to the browser: the short-lived one, which
+ * opens only the files this app made or was given.
+ */
+export async function pickKit(who: Person): Promise<{ token: string; key: string; app: string }> {
+  const key = pickerKey();
+  if (!key)
+    throw new GoogleError("google_off", "Choosing files is not set up on this site yet", 503);
+  // the first part of a client id is the number of its Google Cloud project
+  const app = needClient().id.split("-")[0] ?? "";
+  return { token: await accessFor(who, false), key, app };
 }
 
 interface GoogleFailure {

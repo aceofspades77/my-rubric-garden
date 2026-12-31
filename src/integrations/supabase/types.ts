@@ -14,6 +14,34 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_links: {
+        Row: {
+          active: boolean
+          hint: string
+          provider: string
+          saved_at: string
+          sealed: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          hint?: string
+          provider: string
+          saved_at?: string
+          sealed: string
+          user_id?: string
+        }
+        Update: {
+          active?: boolean
+          hint?: string
+          provider?: string
+          saved_at?: string
+          sealed?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       criteria: {
         Row: {
           created_at: string
@@ -115,6 +143,25 @@ export type Database = {
           turn?: number
           until?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      garden_people: {
+        Row: {
+          added_at: string
+          email: string
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          email: string
+          role?: string
+        }
+        Update: {
+          added_at?: string
+          email?: string
+          role?: string
         }
         Relationships: []
       }
@@ -230,11 +277,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ai_use: { Args: { p_provider: string }; Returns: boolean }
       garden_lock: {
         Args: { p_holder: string; p_id: string; p_ms: number }
         Returns: Json
       }
       garden_put: { Args: { p_data: string; p_id: string }; Returns: string }
+      garden_role: { Args: Record<PropertyKey, never>; Returns: string }
       is_allowed_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {

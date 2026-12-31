@@ -41,7 +41,7 @@ function envText(p) {
 function envBox(p) {
   const e = envOf(p);
   return h('div', { class: 'envbox' }, h('label', { class: 'dlab', for: 'envSel' }, 'Which computer will the tested model use?'),
-    h('p', { class: 'hint' }, 'Claude then writes rows that fit the programs on it.'),
+    h('p', { class: 'hint' }, AIN('The AI then writes rows that fit the programs on it.')),
     h('select', { id: 'envSel', class: 'inp', onchange: ev => { p.env = ev.target.value; touch('main', p); const b = document.querySelector('.envbox'); if (b) { b.replaceWith(envBox(p)); document.getElementById('envSel').focus(); } } },
       h('option', { value: '', selected: !e }, 'Not set'), ENVS.map(x => h('option', { value: x[0], selected: !!e && e[0] === x[0] }, x[1]))),
     e ? h('details', { class: 'envapps' }, h('summary', null, 'Programs on it'), h('p', { class: 'hint' }, e[2])) : null);
@@ -105,7 +105,7 @@ function closed(F, x, b, extra, w) {
   const k = KNOWN[x] || [(x ? x.toUpperCase() + ' file' : 'file'), 'its own program', 'a PDF, picture or CSV export']; if (!w || !w.length) w = K.words(b, 120);
   K.report(F, (x || 'file').toUpperCase(), k[0] + ' "' + F.name + '" (' + sizeLabel(F.size) + '). Only ' + k[1] + ' can open this file type, so the shapes, values and settings inside it were NOT read.', k[0] + ', closed format, not fully readable',
     [...extra, w.length ? 'Readable words found inside. They are scraps in no order, and some belong to the program and not to the author: ' + K.some(w, 140) : 'No readable words were found inside.']);
-  F.tip = 'Only ' + k[1] + ' opens this fully. Also add ' + k[2] + ', and Claude can read the rest.';
+  F.tip = 'Only ' + k[1] + ' opens this fully. Also add ' + k[2] + AIN(', and the AI can read the rest.');
 }
 /* closed files that hold a small preview or a section list worth having */
 K.on('sldprt sldasm slddrw catpart catproduct catdrawing 3dm dwg gh odb cae cgr x_b x_t prt jt skp f3d uasset umap', async (F, x, blob) => {
@@ -120,7 +120,7 @@ K.on('sldprt sldasm slddrw catpart catproduct catdrawing 3dm dwg gh odb cae cgr 
 /* nothing else could open it: say what it is */
 async function other(F, x, blob) {
   const b = await K.bytes(blob, 0, 20e6), s = K.latin(b.subarray(0, 16)), k = KNOWN[x];
-  if (s.startsWith('PK\x03\x04')) try { const z = await unzip(blob), n = Object.values(z.files).filter(e => !e.dir), t = []; let len = 0; for (const e of n) if (/\.(xml|json|txt|edl|md)$/i.test(e.name) && len < 12000) { const q = (await e.async('string')).slice(0, 5000); len += q.length; t.push('--- ' + e.name + ' ---\n' + q); } K.report(F, (x || 'pack').toUpperCase(), (k ? k[0] : 'Packed project') + ' "' + F.name + '".', K.many(n.length, 'file') + ' inside', ['Files inside: ' + K.some(n.map(e => e.name), 150), ...t]); if (k) F.tip = 'Also add ' + k[2] + ' if Claude should know what is in it.'; return true; } catch (e) { }
+  if (s.startsWith('PK\x03\x04')) try { const z = await unzip(blob), n = Object.values(z.files).filter(e => !e.dir), t = []; let len = 0; for (const e of n) if (/\.(xml|json|txt|edl|md)$/i.test(e.name) && len < 12000) { const q = (await e.async('string')).slice(0, 5000); len += q.length; t.push('--- ' + e.name + ' ---\n' + q); } K.report(F, (x || 'pack').toUpperCase(), (k ? k[0] : 'Packed project') + ' "' + F.name + '".', K.many(n.length, 'file') + ' inside', ['Files inside: ' + K.some(n.map(e => e.name), 150), ...t]); if (k) F.tip = 'Also add ' + k[2] + AIN(' if the AI should know what is in it.'); return true; } catch (e) { }
   if (K.gz(b) && x !== 'tgz') try { const t = new TextDecoder().decode(await K.inflate(await K.bytes(blob), 'gzip')); if (/^\s*[<{]/.test(t)) { K.report(F, x.toUpperCase(), 'Project file "' + F.name + '", unpacked:', 'opened as text', [t.slice(0, 26000)]); if (k) F.tip = 'Also add ' + k[2] + ' for the full picture.'; return true; } } catch (e) { }
   closed(F, x, b, [], []); return true;
 }

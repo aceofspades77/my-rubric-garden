@@ -79,9 +79,9 @@ function text(p, budget = 24000) {
 }
 const ASK = { busy: '', err: '', pid: '' };
 async function draftKb() {
-  const p = P(), pid = p.id; if (!CAP.sample) { toast(CAP.sampleKnown ? noClaudeMsg() : 'Still connecting to Claude. Try again in a few seconds.'); return; } if (ASK.busy) return;
+  const p = P(), pid = p.id; if (!CAP.sample) { toast(CAP.sampleKnown ? noClaudeMsg() : AIN('Still connecting to the AI. Try again in a few seconds.')); return; } if (ASK.busy) return;
   const empty = kbOf(p).filter(s => !(s.x || '').trim()); if (!empty.length) { toast('Every section already has something in it.'); return; }
-  Object.assign(ASK, { busy: 'Claude is reading the prompt and the file notes', err: '', pid }); refresh();
+  Object.assign(ASK, { busy: AIN('The AI is reading the prompt and the file notes'), err: '', pid }); refresh();
   try {
     const a = await CAP.sample.json(['You help a project manager set up the knowledge page of one grading-rubric project. Write a first draft for the empty sections below, using only the material given here. She checks and edits every line.', '',
       'TASK PROMPT:', '"""', cutPrompt(p.prompt) || '(not pasted yet)', '"""', '', isLater(p) ? 'THE INPUT FILES:' : 'INPUT FILES (measured by a script):', bundleText(p, 40000), ...(descOf(p) ? ['', descText(p, 15000)] : []), ...(notesText(p) ? ['', 'NOTES FROM AN EARLIER READ:', notesText(p)] : []), ...(text(p) ? ['', text(p, 12000)] : []), '',
@@ -89,7 +89,7 @@ async function draftKb() {
       'Rules: short plain lines, max 90 words per section, one point per line starting with "- ". Say where each point comes from in brackets, such as (prompt) or (file name). General field knowledge is allowed only in "Field basics" and is marked (general knowledge). Never invent a number, a name, a date or a source. When the material says nothing for a section, leave that section out. For open questions, list what the material leaves unanswered. Plain ASCII, no em dashes.',
       'Reply with only one JSON object: {"<section id>":"<text>"}.'].join('\n'), { cache: false });
     let n = 0; for (const s of empty) { const x = a && typeof a === 'object' ? a[s.id] : null, v = (Array.isArray(x) ? x.join('\n') : String(x || '')).trim().slice(0, KMAX), q = S.projects[pid]; if (!v || !q) continue; const now = kbOwn(q).find(y => y.id === s.id); if (now && !(now.x || '').trim()) { edit(pid, s.id, { x: v, by: 'claude' }); n++; } }
-    if (n) toast('Claude drafted ' + n + (n === 1 ? ' section' : ' sections') + '. Check each one, then keep or change it.'); else ASK.err = 'Claude found nothing to put in the empty sections yet. Add the prompt or the files first.';
+    if (n) toast(AIN('The AI drafted ') + n + (n === 1 ? ' section' : ' sections') + '. Check each one, then keep or change it.'); else ASK.err = AIN('The AI found nothing to put in the empty sections yet. Add the prompt or the files first.');
   } catch (e) { ASK.err = errCopy(e); }
   ASK.busy = ''; refresh();
 }
@@ -100,15 +100,15 @@ function kbCard(p) {
     const ta = h('textarea', { id: 'kb-' + s.id, class: 'auto', rows: 3, maxlength: KMAX, oninput: e => { grow(e.target); edit(pid, s.id, { x: e.target.value, by: '' }); box.className = 'kb' + (e.target.value.trim() ? ' has' : ''); const c = box.querySelector('.kbcl'); if (c) c.remove(); counts(); } }, s.x || '');
     box.append(h('div', { class: 'kbh' }, h('label', { for: 'kb-' + s.id, style: 'flex:1 1 auto' }, s.t), h('button', { class: 'link', onclick: async () => { const nm = await askText('Name of this section', s.t); if (nm) { edit(pid, s.id, { t: nm.slice(0, 80) }); refresh(); } } }, 'Rename'),
       h('button', { class: 'link', 'aria-label': 'Remove the section ' + s.t, onclick: async () => { if ((s.x || '').trim() && !await askConfirm('Remove "' + s.t + '" and what is written in it?', 'Remove')) return; const w = S.projects[pid]; if (!w) return; w.kb = kbOwn(w).filter(x => x.id !== s.id); (w.kgone = w.kgone || []).push(s.id); touch('kb', w); refresh(); } }, 'Remove')), q, ta);
-    if (s.by === 'claude') box.append(h('div', { class: 'kbcl' }, '✦ Drafted by Claude. Check it.', h('button', { class: 'link', onclick: () => { edit(pid, s.id, { by: '' }); refresh(); } }, 'Keep it'), h('button', { class: 'link', onclick: () => { edit(pid, s.id, { x: '', by: '' }); refresh(); } }, 'Clear it')));
+    if (s.by === 'claude') box.append(h('div', { class: 'kbcl' }, '✦ Drafted by the AI. Check it.', h('button', { class: 'link', onclick: () => { edit(pid, s.id, { by: '' }); refresh(); } }, 'Keep it'), h('button', { class: 'link', onclick: () => { edit(pid, s.id, { x: '', by: '' }); refresh(); } }, 'Clear it')));
     return box;
   };
   return h('section', { class: 'card', id: 'kbCard' }, h('h2', null, 'What this project knows', h('span', { class: 'stchip ' + (filled(p) ? 'st-final' : 'st-new'), id: 'kbN' }, filled(p) + ' of ' + L.length + ' filled')),
-    h('p', { class: 'hint' }, 'The starting structure for this project’s knowledge. Fill in what you have and leave the rest. Claude reads it with every request here, and only here. The tested model never sees it.'),
+    h('p', { class: 'hint' }, AIN('The starting structure for this project’s knowledge. Fill in what you have and leave the rest. The AI reads it with every request here, and only here. The tested model never sees it.')),
     here && ASK.err ? h('div', { class: 'errbox' }, ASK.err) : null,
-    h('div', { class: 'row' }, here && ASK.busy ? h('span', { class: 'working' }, h('span', { class: 'spin' }), ASK.busy) : h('button', { class: 'btn sm', disabled: !can || !CAP.sample || !!ASK.busy, onclick: draftKb }, '✦ Draft the empty ones with Claude'),
+    h('div', { class: 'row' }, here && ASK.busy ? h('span', { class: 'working' }, h('span', { class: 'spin' }), ASK.busy) : h('button', { class: 'btn sm', disabled: !can || !CAP.sample || !!ASK.busy, onclick: draftKb }, AIN('✦ Draft the empty ones with the AI')),
       h('button', { class: 'btn sm ghost', onclick: async () => { const nm = await askText('Name of the new section'); const w = S.projects[pid]; if (nm && w) { kbOwn(w).push({ id: uid('kb'), t: nm.slice(0, 80), h: '', x: '', by: '', u: Date.now() }); touch('kb', w); refresh(); } } }, '+ Add a section'),
-      h('span', { class: 'hint in' }, can ? 'Claude uses only your prompt and files, and marks its drafts until you keep them.' : 'Add the prompt or files on the Load tab and Claude can write a first draft.')),
+      h('span', { class: 'hint in' }, can ? AIN('The AI uses only your prompt and files, and marks its drafts until you keep them.') : AIN('Add the prompt or files on the Load tab and the AI can write a first draft.'))),
     h('div', { class: 'kbs' }, L.map(sec)));
 }
 
@@ -123,11 +123,11 @@ function stations(p) {
   const main = [
     { k: 'prompt', name: 'Prompt', has: !!p.prompt.trim(), n: ns ? many(ns, 'sentence', 'sentences') : 'Empty', next: 'Paste the task prompt, exactly as the model gets it.', go: () => setTab('load') },
     { k: 'files', name: 'Input files', has: p.digest.length > 0 || !!d || isLater(p), n: p.digest.length ? many(p.digest.length, 'file', 'files') : isLater(p) ? 'Coming later' : d ? 'Described' : 'None', next: 'Add the input files, or describe them in your own words.', go: () => setTab('load') },
-    { k: 'kb', name: 'Knowledge', has: filled(p) > 0, n: filled(p) + ' of ' + kbOf(p).length + ' filled', next: 'Write down what you know, or let Claude draft it for you to check.', go: () => goTo('#kbCard') },
+    { k: 'kb', name: 'Knowledge', has: filled(p) > 0, n: filled(p) + ' of ' + kbOf(p).length + ' filled', next: AIN('Write down what you know, or let the AI draft it for you to check.'), go: () => goTo('#kbCard') },
     { k: 'pics', name: 'Grader pictures', opt: true, has: c.pics > 0, n: c.pics ? window.__pics.say(window.__pics.list(p)) : 'None', go: () => goTo('#picsCard') },
     { k: 'rubric', name: 'My rubric', has: p.rows.length > 0, n: many(p.rows.length, 'row', 'rows') + ' of ' + fmt(p.goal || 500), next: 'Open Draft, click a sentence, and keep the row ideas you like.', go: () => setTab(p.rows.length ? 'rubric' : 'draft') },
     { k: 'lab', name: 'Iteration Lab', has: c.lab > 0, n: t ? 'Round ' + t.round + (c.lab > 1 ? ' · ' + c.lab + ' tasks' : '') : 'Not started', next: 'Start round 1 in the Iteration Lab from this prompt and rubric.', go: () => setTab('iterate') }];
-  const side = [{ name: 'Chats with Claude', has: c.chat > 0, n: c.chat ? many(c.chat, 'chat', 'chats') : 'None', go: () => setTab('chat') }, { name: 'Expert submissions', has: c.sub > 0, n: c.sub ? many(c.sub, 'submission', 'submissions') : 'None', go: () => setTab('intake') }, { name: 'Rubric library', has: c.lib > 0, n: c.lib ? many(c.lib, 'rubric', 'rubrics') : 'Empty', go: () => setTab('library') }, { name: 'House rules', has: true, n: p.rules === DEFAULT_RULES ? 'Baseline' : 'Edited here', go: () => setTab('rules') }];
+  const side = [{ name: AIN('Chats with the AI'), has: c.chat > 0, n: c.chat ? many(c.chat, 'chat', 'chats') : 'None', go: () => setTab('chat') }, { name: 'Expert submissions', has: c.sub > 0, n: c.sub ? many(c.sub, 'submission', 'submissions') : 'None', go: () => setTab('intake') }, { name: 'Rubric library', has: c.lib > 0, n: c.lib ? many(c.lib, 'rubric', 'rubrics') : 'Empty', go: () => setTab('library') }, { name: 'House rules', has: true, n: p.rules === DEFAULT_RULES ? 'Baseline' : 'Edited here', go: () => setTab('rules') }];
   return { main, side, nx: main.find(s => !s.has && !s.opt) || null };
 }
 function boxCard(p) {

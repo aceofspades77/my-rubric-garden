@@ -6,6 +6,7 @@ import { GardenDoor } from "@/components/GardenDoor";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
 import { isOwner } from "@/lib/access";
+import { forgetSignIn, markSignIn } from "@/lib/account-link";
 
 const REFUSED = "This garden is private. That address is not allowed in.";
 
@@ -78,6 +79,7 @@ function AuthPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    forgetSignIn();
     setError(null);
     setNote(null);
     setBusy(true);
@@ -118,11 +120,14 @@ function AuthPage() {
   async function social(provider: "google" | "lovable") {
     setError(null);
     setNote(null);
+    if (provider === "google") markSignIn();
     const result = await lovable.auth.signInWithOAuth(provider, {
       redirect_uri: `${window.location.origin}/auth`,
     });
-    if (result.error) setError(REFUSED);
-    else if (!result.redirected) await navigate({ to: "/garden" });
+    if (result.error) {
+      forgetSignIn();
+      setError(REFUSED);
+    } else if (!result.redirected) await navigate({ to: "/garden" });
   }
 
   return (

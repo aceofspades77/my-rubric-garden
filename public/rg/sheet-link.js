@@ -46,7 +46,7 @@ const num = v => (v === '' || v == null) ? '' : (typeof v === 'number' ? v : (St
 const txt = v => { if (v == null) return ''; if (typeof v === 'number') return isFinite(v) ? Math.round(v * 1000) / 1000 : ''; const s = String(v).replace(/\r\n?/g, '\n'); return s.length > 5000 ? s.slice(0, 4999) + '\u2026' : s; };
 const short = (s, n) => clip(String(s == null ? '' : s).replace(/\s+/g, ' '), n);
 const colName = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; };
-const who = b => b === 'claude' ? 'Claude' : 'You';
+const who = b => b === 'claude' ? 'AI' : 'You';
 
 /* ---------- what is in scope ---------- */
 function theProject() { const p = S.projects[S.cur]; return p && p.id !== 'example' ? p : null; }   // always the open project
@@ -63,12 +63,37 @@ const sheetOf = L => (L && L.id) || ST.g.id;   // always taken from the link a j
    read from the account on their own, the Lab's only once its tab was opened. Until then a table is neither sent to Google nor saved for Claude: "not loaded yet"
    must never go out as "all removed" */
 const LABK = new Set(['labrubric', 'labprompt', 'holes', 'datamap', 'notes', 'rounds', 'changes']);
-const known = k => { if (typeof CAP === 'undefined' || typeof DBX === 'undefined') return true; if (!DBX.col) return !!CAP.dbKnown; return !!DBX.ready && (k === 'library' ? typeof LIB === 'undefined' || !!LIB.ready : LABK.has(k) ? !window.__iterate || !!window.__iterate.IT.ready : true); };
+const known = k => { if (typeof CAP === 'undefined' || typeof DBX === 'undefined') return true; if (!DBX.col) return !!CAP.dbKnown; return !!DBX.ready && (k === 'chats' ? !chatStore() || !!chatStore().ready : /^sub(missions|prompts|rubrics)$/.test(k) ? !window.__intake || !!window.__intake.IN.ready : k === 'library' ? typeof LIB === 'undefined' || !!LIB.ready : LABK.has(k) ? !window.__iterate || !!window.__iterate.IT.ready : true); };
 /* tables that wait for that go from dirty to held, and back once they are known */
-function hold(Q) { for (const k of [...Q.dirty]) if (!known(k)) { Q.dirty.delete(k); Q.held.add(k); } }
-function unhold() { let g = 0, f = 0; for (const k of [...GL.held]) if (known(k)) { GL.held.delete(k); if (link() && link().sigs[k] !== SIGS[k]) { GL.dirty.add(k); g++; } } for (const k of [...FEED.held]) if (known(k)) { FEED.held.delete(k); if ((ST.fs[S.cur] || {})[k] !== SIGS[k]) { FEED.dirty.add(k); f++; } } if (f) feedSoon(); if (g) gSoon(); }
+let BUILT = {};   // was a table's work all read when the table was built? Work can arrive between 2 looks: the older, emptier table must then not go out, or its lines are marked as removed
+const whole = k => known(k) && BUILT[k] !== false;
+function hold(Q) { for (const k of [...Q.dirty]) if (!whole(k)) { Q.dirty.delete(k); Q.held.add(k); } }
+function unhold() { let g = 0, f = 0; for (const k of [...GL.held]) if (whole(k)) { GL.held.delete(k); if (link() && link().sigs[k] !== SIGS[k]) { GL.dirty.add(k); g++; } } for (const k of [...FEED.held]) if (whole(k)) { FEED.held.delete(k); if ((ST.fs[S.cur] || {})[k] !== SIGS[k]) { FEED.dirty.add(k); f++; } } if (f) feedSoon(); if (g) gSoon(); }
 
 /* ---------- the tables. Column 1 is always "Garden id", the page's own id for the line ---------- */
+/* Expert submissions, chats and the list of grader pictures. They name other people and hold verdicts, so they are only in the sheet of a project that says so:
+   p.gd.all is set when a project gets its Google file (the bar says what goes in), by "Add them" on the Sheet tab, or under "What goes in the sheet". A file that
+   was connected before 31 Dec 2026 may have been shared already, so nothing of this is sent there until the person asks for it.
+   They have documents of their own in the account, so they are left out of the saved copy for Claude and out of the Activity tab */
+const MORE = new Set(['submissions', 'subprompts', 'subrubrics', 'chats', 'pictures']), moreOn = p => !!(p && p.gd && p.gd.all);
+const long = s => String(s == null ? '' : s).replace(/\r\n?/g, '\n').match(/[\s\S]{1,4900}/g) || [];   // a cell holds 5,000 characters: a longer text goes on in the next line, whole
+const subsHere = () => { const N = window.__intake; return N && theProject() ? N.IN.order.map(id => N.IN.subs[id]).filter(s => s && N.owner(s) === S.cur) : []; };
+const chatStore = () => window.__chat && theProject() ? window.__chat.store(S.cur) : null;
+let WOKE = 0;
+function wake() {   // both are read from the account only when their own tab is opened, so the sheet asks for them itself
+  if (!moreOn(theProject()) || Date.now() - WOKE < 15000 || (known('submissions') && known('chats'))) return; WOKE = Date.now();
+  try { if (window.__intake && !window.__intake.IN.ready) Promise.resolve(window.__intake.sync()).catch(() => { }); if (window.__chat && !known('chats')) Promise.resolve(window.__chat.sync(S.cur)).catch(() => { }); } catch (e) { }
+}
+function buildMore(p, add) {
+  const V = { ok: 'Approved', changes: 'Changes requested' }, L = subsHere(), name = s => s.title || 'Untitled submission';
+  add('submissions', 'Submissions', ['Submission', 'Specialist', 'State', 'Prompt verdict', 'Prompt note', 'Rubric verdict', 'Rubric note', 'Rows', 'Updated'],
+    L.map(s => [s.id, name(s), s.expert || '', window.__intake.status(s)[0], V[s.pVerdict] || '', s.pNotes || '', V[s.rVerdict] || '', s.rNotes || '', (s.rows || []).length, stamp(s.updated)]));
+  add('subprompts', 'Submitted prompts', ['Submission', 'Specialist', '#', 'Text'], L.flatMap(s => long(s.prompt).map((x, i) => [s.id + ':p' + (i + 1), name(s), s.expert || '', i + 1, x])));
+  add('subrubrics', 'Submitted rubrics', ['Submission', 'Specialist', '#', 'Row', 'Type', 'Pts'], L.flatMap(s => (s.rows || []).map((r, i) => [s.id + ':' + r.id, name(s), s.expert || '', i + 1, r.text, r.type || '', num(r.pts)])));
+  const C = chatStore(), chats = C ? Object.values(C.chats).sort((a, b) => (a.created || 0) - (b.created || 0) || (a.id < b.id ? -1 : 1)) : [];
+  add('chats', 'Chats', ['Name', 'Who', 'Text', 'When'], chats.flatMap(c => (c.msgs || []).flatMap(m => long(m.t).map((x, i) => [c.id + ':' + m.id + (i ? ':' + (i + 1) : ''), c.title || 'New chat', m.who === 'me' ? 'You' : m.ai || 'AI', x, stamp(m.at)]))));
+  add('pictures', 'Grader pictures', ['Name', 'What to check', 'Detail', 'File', 'Kind'], (window.__pics ? window.__pics.list(p) : []).map(m => [m.id, m.t || '', m.c || '', m.d || '', m.n || '', m.v ? 'Video' : 'Picture']));
+}
 function build() {
   const out = [], add = (key, name, cols, rows) => out.push({ key, name, cols: ['Garden id'].concat(cols), rows: rows.map(r => r.map(txt)) });
   const p = theProject();
@@ -91,9 +116,9 @@ function build() {
     add('prompt', 'Prompt', ['#', 'Paragraph'], String(p.prompt || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).flatMap(x => x.match(/[\s\S]{1,4900}/g)).map((x, i) => ['para-' + (i + 1), i + 1, x]));
   }
   if (p) {
-    add('knowledge', 'Knowledge', ['Name', 'Question', 'Text', 'Written by'], (p.kb || []).filter(s => String(s.x || '').trim()).map(s => [s.id, s.t || '', s.h || '', s.x, s.by === 'claude' ? 'Claude, not confirmed yet' : 'You']));
+    add('knowledge', 'Knowledge', ['Name', 'Question', 'Text', 'Written by'], (p.kb || []).filter(s => String(s.x || '').trim()).map(s => [s.id, s.t || '', s.h || '', s.x, s.by === 'claude' ? 'AI, not confirmed yet' : 'You']));
     add('houserules', 'House rules', ['#', 'Text'], String(p.rules || '').split('\n').map(x => x.trim()).filter(Boolean).concat(String(p.samples || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => 'My own row: ' + x)).map((x, i) => ['rule-' + (i + 1), i + 1, x]));
-    add('comments', 'Comments for Claude', ['Text', 'When'], (p.fb || []).map(c => [c.id, c.t, stamp(c.at)]));
+    add('comments', 'Comments for the AI', ['Text', 'When'], (p.fb || []).map(c => [c.id, c.t, stamp(c.at)]));
     add('needed', 'Files needed', ['Name', 'Needed', 'Format', 'Detail', 'Why'], ((p.needs && p.needs.items) || []).map((x, i) => ['need-' + (i + 1), x.name, x.must ? 'Yes' : 'Helpful', x.format || '', x.holds || '', x.why || '']));
   }
   const lr = []; for (const R of libs()) if (inLib(R)) (R.rows || []).forEach((r, i) => lr.push([R.id + ':' + r.id, R.name, i + 1, r.text, r.type || '', num(r.pts), (r.extra && r.extra.tags) || '', R.version ? 'v' + R.version : '']));
@@ -110,7 +135,7 @@ function build() {
     (t.rounds || []).forEach(r => L.rounds.push([t.id + ':r' + r.n, T, r.n, r.label || '', stamp(r.at), num(r.score), num(r.got), num(r.pos), num(r.changes)]));
     let ls = null; try { ls = score ? score(t) : null; } catch (e) { }
     L.rounds.push([t.id + ':now', T, t.round, ((t.roundLabel || '') + ' (open)').trim(), stamp(t.updated), t.score !== '' && t.score != null ? num(t.score) : (ls && ls.s != null ? ls.s : ''), ls ? num(ls.got) : '', ls ? num(ls.pos) : '', (t.log || []).filter(e => e.round === t.round && !e.undone).length]);
-    (t.log || []).forEach(e => L.ch.push([e.id, T, e.round, stamp(e.at), e.who === 'me' ? 'You' : e.who === 'both' ? 'Claude, edited by you' : 'Claude, accepted by you', e.scope || '', e.kind || '', e.ref == null ? '' : String(e.ref), e.before || '', e.after || '', e.undone ? 'Undone' : '']));
+    (t.log || []).forEach(e => L.ch.push([e.id, T, e.round, stamp(e.at), e.who === 'me' ? 'You' : e.who === 'both' ? 'AI, edited by you' : 'AI, accepted by you', e.scope || '', e.kind || '', e.ref == null ? '' : String(e.ref), e.before || '', e.after || '', e.undone ? 'Undone' : '']));
   }
   add('labrubric', 'Lab rubric', ['Task', '#', 'Row', 'Type', 'Pts', 'Tags', 'State', 'Written by', 'Result', 'Points got', 'My note', 'Original row'], L.rub);
   add('labprompt', 'Lab prompt', ['Task', '#', 'Text', 'State', 'Written by'], L.pr);
@@ -119,12 +144,13 @@ function build() {
   add('notes', 'Notes', ['Task', 'Kind', 'Where', 'Note'], L.notes);
   add('rounds', 'Rounds', ['Task', 'Round', 'Label', 'Date', 'Score', 'Points got', 'Points possible', 'Changes'], L.rounds);
   add('changes', 'Change log', ['Task', 'Round', 'When', 'Who', 'Part', 'What', 'Where', 'Before', 'After', 'State'], L.ch);
+  if (moreOn(p)) buildMore(p, add);
   return out;
 }
 const activityTable = () => ({ key: 'activity', name: 'Activity', cols: ['Garden id', 'When', 'Sheet', 'What', 'Detail'], rows: ST.log.filter(e => e.pid === S.cur).reverse().map(e => ['a' + (e.d ? e.d + '-' : '') + e.n, stamp(e.at), e.tab, e.what, txt(e.detail)]) });
 
 /* ---------- the activity log: what changed between two looks at the tables ---------- */
-const NOLOG = new Set(['project', 'sentences', 'changes', 'activity']);
+const NOLOG = new Set(['project', 'sentences', 'changes', 'activity', ...MORE]);
 let PREV = null;
 function label(t, r) { const i = t.cols.findIndex(c => LONG.test(c) || c === 'Code'); const n = t.cols.indexOf('#'); return (n > 0 && r[n] !== '' ? t.name + ' ' + r[n] + ': ' : '') + short(r[i > 0 ? i : 1], 70); }
 function diff(tabs) {
@@ -154,18 +180,18 @@ const FEED = { dirty: new Set(), held: new Set(), t: 0, at: 0, err: '', busy: fa
 const GL = { dirty: new Set(), held: new Set(), t: 0, at: 0, state: 'off', err: '', busy: false, mcp: null, tabs: null, rev: {}, step: '', pace: 10000, rest: 1500, end: 0, now: false };
 function tick(force, quiet) {   // quiet: the choice of what is in the sheet changed, so start the comparison again without logging
   if (!force && document.visibilityState === 'hidden') return; if (quiet) PREV = null;
-  if (OPEN !== S.cur) { OPEN = S.cur; PREV = null; GL.dirty.clear(); FEED.dirty.clear(); GL.held.clear(); FEED.held.clear(); FEED.err = ''; SIGS = {}; GL.rev = {}; GL.err = ''; gResume(); }   // another project was opened: start its comparison afresh, and use its own Google connection or none
+  if (OPEN !== S.cur) { OPEN = S.cur; PREV = null; GL.dirty.clear(); FEED.dirty.clear(); GL.held.clear(); FEED.held.clear(); FEED.err = ''; SIGS = {}; WOKE = 0; GL.rev = {}; GL.err = ''; gResume(); }   // another project was opened: start its comparison afresh, and use its own Google connection or none
   /* what another device did to the connection counts here at once: stopped there is stopped here, connected there is connected here */
   { const gp = theProject(), g = gp && gp.gd, l = link(); if (l && l.id && (!g || g.off || g.sheet !== l.id) && !GDB.busy) { if (g && g.sheet && !g.off && !g.part) gResume(); else { delete ST.g.links[gp.id]; GL.state = 'off'; GL.err = ''; clearTimeout(GL.t); saveLocal(); if (S.tab === 'sheet') paintStatus(); } }
     else if (gp && TWIN[gp.id] === true && !(g && g.sheet && twins(gp).length)) { delete TWIN[gp.id]; offer(); if (S.tab === 'sheet') paintStatus(); }   // settled, here or on another device
     else if (l && g && TWIN[gp.id] == null && twins(gp).length) gResume();   // the other project that names this file arrived from the account only now
     else if (!l && g && g.sheet && !g.off && !g.part && !GDB.busy && GL.state !== 'busy' && LOST[gp.id] !== g.sheet && TWIN[gp.id] !== 'asking' && TWIN[gp.id] !== true) gResume(); }
-  let tabs; try { tabs = build(); BUILD_ERR = ''; } catch (e) { BUILD_ERR = String((e && e.message) || e); return; }
+  wake(); let tabs; try { tabs = build(); BUILD_ERR = ''; } catch (e) { BUILD_ERR = String((e && e.message) || e); return; }
   diff(tabs); tabs.push(activityTable());
   const changed = []; for (const t of tabs) { const s = hash(JSON.stringify([t.cols, t.rows])); if (SIGS[t.key] !== s) { SIGS[t.key] = s; changed.push(t.key); } }
-  TABLES = tabs; if (GL.held.size || FEED.held.size) unhold();
+  TABLES = tabs; BUILT = Object.fromEntries(tabs.map(t => [t.key, known(t.key)])); if (GL.held.size || FEED.held.size) unhold();
   if (!changed.length) return;
-  for (const k of changed) { if ((ST.fs[S.cur] || {})[k] !== SIGS[k]) FEED.dirty.add(k); if (link() && link().sigs[k] !== SIGS[k]) GL.dirty.add(k); }
+  for (const k of changed) { if (!MORE.has(k) && (ST.fs[S.cur] || {})[k] !== SIGS[k]) FEED.dirty.add(k); if (link() && link().sigs[k] !== SIGS[k]) GL.dirty.add(k); }
   saveLocal(); if (FEED.dirty.size) feedSoon(); if (GL.dirty.size) gSoon();
   if (S.tab === 'sheet') paintAll();
 }
@@ -197,12 +223,12 @@ const DENIED = ['not_in_manifest', 'approval_required', 'consent_required', 'nee
 function errText(e, conn) { return errText0(e, conn).split('Google Sheets').join((e && e.server) || 'Google Sheets'); }
 function errText0(e, conn) {   // conn: while connecting. There is no "Send now" then, and nothing is tried again by itself
   const c = e && e.code, m = short((e && e.message) || '', 200);
-  if (c === 'server_not_connected' || c === 'server_not_found') return 'Google Sheets is not connected to your Claude account. Add it in claude.ai under Settings, Connectors, then press Connect again.';
-  if (c === 'needs_reauth') return 'Google Sheets needs you to sign in again. Do that in claude.ai under Settings, Connectors, then press Connect again.';
-  if (c === 'selection_required') return 'You have more than one Google Sheets connection. Claude asks you to choose one. Choose, then press Connect again.';
+  if (c === 'server_not_connected' || c === 'server_not_found') return 'Google Sheets is not connected to your account. Add it in your connector settings, then press Connect again.';
+  if (c === 'needs_reauth') return 'Google Sheets needs you to sign in again. Do that in your connector settings, then press Connect again.';
+  if (c === 'selection_required') return 'You have more than one Google Sheets connection. You are asked to choose one. Choose, then press Connect again.';
   if (c === 'not_in_manifest' || c === 'approval_required' || c === 'consent_required') return 'This page has not been allowed to use Google Sheets. Press Connect and choose Allow.';
-  if (c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') return 'This view cannot reach your connections. Open the page inside claude.ai.';
-  if (c === 'blocked_by_policy' || c === 'self_only') return 'Your organization or Claude does not allow this page to use Google Sheets.';
+  if (c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') return 'This view cannot reach your connections. Open the page from its original link.';
+  if (c === 'blocked_by_policy' || c === 'self_only') return 'Your organization or this platform does not allow this page to use Google Sheets.';
   if (c === 'tool_error') return 'Google Sheets answered with an error: ' + (m || 'no detail given') + '.';
   if (c === 'server_unavailable' || c === 'rate_limited') return 'Google Sheets did not answer in time. ' + (conn ? 'Press Try again.' : 'It is tried again at your next change, or press Send now.');
   if (c === 'unreadable') return m;
@@ -235,8 +261,11 @@ function fmtReq(sid, cols) {
 const cellOut = v => typeof v === 'number' ? v : v === '' ? '' : "'" + v;   // the apostrophe keeps text as text; Google hides it
 /* the list of tabs is kept between sends. Another device may have added a tab since, or somebody deleted or renamed one in Google: then the list is read again, once */
 async function gPush(t, L) { try { return await gPush1(t, L); } catch (e) { if (!e || !/already exists|unable to parse range|no grid with id|invalid sheet ?id/i.test(e.message || '')) throw e; await gTabs(true, sheetOf(L)); return gPush1(t, L); } }
+/* a table that was renamed keeps its old tab in a Google file that already has one, with the comments people left there. Needs the file's list of tabs (gTabs) */
+const WAS = { comments: 'Comments for Claude' };
+const tabName = (t, L) => { const now = L.pre + t.name, old = WAS[t.key] && L.pre + WAS[t.key]; return old && GL.tabs && GL.tabsOf === sheetOf(L) && GL.tabs.has(old) && !GL.tabs.has(now) ? old : now; };
 async function gPush1(t, L) {
-  const id = sheetOf(L), name = L.pre + t.name, cols = t.cols.concat('In Garden'), W = cols.length, N = W + REV.length;
+  const id = sheetOf(L); await gTabs(false, id); const name = tabName(t, L), cols = t.cols.concat('In Garden'), W = cols.length, N = W + REV.length;
   const sid = await gEnsure(name, N, id);
   const p = await gCall('get_values', { spreadsheetId: id, range: "'" + name + "'!A:" + colName(N) });
   if (!p || typeof p !== 'object') throw { code: 'unreadable', message: 'The tab "' + name + '" came back in a form this page cannot read' };
@@ -269,7 +298,7 @@ async function gFlush() {
   if (!keys.length) { if (S.tab === 'sheet') paintStatus(); return; } GL.busy = true; let i = 0, later = 0, bad = null; offer();
   try {
     for (const k of keys) { if (S.cur !== pid || OPEN !== pid || GL.state !== 'on' || ST.g.links[pid] !== L) break; /* also when sending was stopped meanwhile */ const t = TABLES.find(x => x.key === k), sig = SIGS[k]; GL.step = 'Sending ' + (++i) + ' of ' + keys.length + (t ? ': ' + t.name : ''); if (S.tab === 'sheet') paintStatus();
-      try { if (t && (t.rows.length || (GL.tabs && GL.tabsOf === sheetOf(L) && GL.tabs.has(L.pre + t.name)) || L.sigs[k])) await gPush(t, L); }
+      try { if (t && (t.rows.length || (GL.tabs && GL.tabsOf === sheetOf(L) && GL.tabs.has(tabName(t, L))) || L.sigs[k])) await gPush(t, L); }
       catch (e) { if (!e || e.code !== 'tool_error' || /quota|rate limit|429|not found/i.test(e.message || '')) throw e; bad = bad || e; continue; }   // one tab that fails does not hold up the others
       L.sigs[k] = sig; if (S.cur === pid && SIGS[k] === sig) GL.dirty.delete(k); }   // changed again while it was sent: it stays in line
     if (bad) throw bad; GL.at = Date.now(); GL.err = '';
@@ -290,7 +319,7 @@ async function gConnect() {   // only ever from a press of the button, and only 
 }
 async function gRead() {   // read the two yellow columns again, write nothing
   const L = link(); if (GL.state !== 'on' || GL.busy || !L) return; GL.busy = true; GL.step = 'Reading comments'; paintStatus();
-  try { const tabs = await gTabs(true, sheetOf(L)); for (const t of TABLES) { if (link() !== L) break; /* another project was opened: its lines have the same ids */ const name = L.pre + t.name; if (!toGoogle(t.key) || !tabs.has(name)) continue; const W = t.cols.length + 1, N = W + REV.length;
+  try { const tabs = await gTabs(true, sheetOf(L)); for (const t of TABLES) { if (link() !== L) break; /* another project was opened: its lines have the same ids */ const name = tabName(t, L); if (!toGoogle(t.key) || !tabs.has(name)) continue; const W = t.cols.length + 1, N = W + REV.length;
       const p = await gCall('get_values', { spreadsheetId: sheetOf(L), range: "'" + name + "'!A:" + colName(N) }); const grid = deep(p, v => (v && Array.isArray(v.values)) ? v.values : undefined) || [], rev = {};
       for (let i = 1; i < grid.length; i++) { const r = grid[i] || [], id = r[0] == null ? '' : String(r[0]); const rc = [r[W] == null ? '' : String(r[W]), r[W + 1] == null ? '' : String(r[W + 1])]; if (id && rc.some(Boolean)) rev[id] = rc; }
       if (link() !== L) break; GL.rev[t.key] = rev; }
@@ -367,25 +396,25 @@ async function gdTurn(pid, waiting, fn) {
   try { return await fn(); } finally { clearInterval(beat); ask(1000).catch(() => { }); }
 }
 async function driveConnect() {   // only ever from a press of the button
-  const p = theProject(); if (!p || GDB.busy) return; Object.assign(GDB, { pid: p.id, err: '', busy: 'Asking Google Drive. If Claude asks, choose Allow' }); offer(); paintStatus();
+  const p = theProject(); if (!p || GDB.busy) return; Object.assign(GDB, { pid: p.id, err: '', busy: 'Asking Google Drive. If you are asked, choose Allow' }); offer(); paintStatus();
   try {
     GL.mcp = GL.mcp || await use('mcp'); if (!GL.mcp) throw { code: 'not_granted' }; const name = 'Rubric Garden - ' + (short(p.name, 100) || 'Project'); let made = false;
     if (LOST[p.id] && (now(p.id).gd || {}).sheet === LOST[p.id]) { delete ST.g.links[p.id]; setGd(p.id, { sheet: '', part: 0 }); await gdNote(p.id); }   // the old file is gone: forget it, and make a new one below
     const id = await gdTurn(p.id, () => { GDB.busy = 'Another device of yours is connecting this project. Waiting for it'; offer(); }, async () => {
-    await gdFind(p.id); GDB.busy = 'Asking Google Drive. If Claude asks, choose Allow'; offer();
+    await gdFind(p.id); GDB.busy = 'Asking Google Drive. If you are asked, choose Allow'; offer();
     if (!(now(p.id).gd && now(p.id).gd.folder)) { setGd(p.id, { folder: await driveMake({ title: name, contentMimeType: 'application/vnd.google-apps.folder' }) }); await gdNote(p.id); }
     GDB.busy = 'Making the project file'; offer();
     if (!now(p.id).gd) throw { code: 'unreadable', message: 'The project was deleted meanwhile' };
     if (!now(p.id).gd.sheet) { const mk = () => driveMake({ title: name, contentMimeType: 'application/vnd.google-apps.spreadsheet', parentId: now(p.id).gd.folder }); let sid;
       try { sid = await mk(); } catch (e) { if (!e || e.made || e.code !== 'tool_error' || !/not found|404/i.test(e.message || '') || !now(p.id).gd) throw e; setGd(p.id, { folder: await driveMake({ title: name, contentMimeType: 'application/vnd.google-apps.folder' }) }); await gdNote(p.id); sid = await mk(); }   // the folder is gone too: a new one
-      if (!now(p.id).gd) throw { code: 'unreadable', message: 'The project was deleted meanwhile' }; setGd(p.id, { sheet: sid, at: Date.now(), part: 1 }); await gdNote(p.id); delete LOST[p.id]; } made = !!now(p.id).gd.part;   // part: the file is there, but it was never filled
-    GDB.busy = 'Opening it in Google Sheets. If Claude asks, choose Allow'; offer(); const id = (now(p.id).gd || {}).sheet; if (!id) throw { code: 'unreadable', message: 'The project was deleted meanwhile' };
+      if (!now(p.id).gd) throw { code: 'unreadable', message: 'The project was deleted meanwhile' }; setGd(p.id, { sheet: sid, at: Date.now(), part: 1, all: now(p.id).gd.all == null ? true : now(p.id).gd.all }); await gdNote(p.id); delete LOST[p.id]; } made = !!now(p.id).gd.part;   // part: the file is there, but it was never filled
+    GDB.busy = 'Opening it in Google Sheets. If you are asked, choose Allow'; offer(); const id = (now(p.id).gd || {}).sheet; if (!id) throw { code: 'unreadable', message: 'The project was deleted meanwhile' };
     if (S.cur === p.id) GL.state = 'busy'; let tabs; try { tabs = await gTabs(true, id); } catch (e) { if (e && e.code === 'tool_error' && /not found|404/i.test(e.message || '')) { LOST[p.id] = id; throw { code: 'lost' }; } throw e; }
     /* the blank first tab of a new file becomes the Project tab */
     if (made && tabs.size === 1) { const [[old, sid]] = [...tabs]; if (old !== 'Project') { await gCall('update_spreadsheet', { spreadsheetId: id, requests: [{ updateSheetProperties: { properties: { sheetId: sid, title: 'Project' }, fields: 'title' } }] }); tabs.delete(old); tabs.set('Project', sid); } }
     setGd(p.id, { off: false, no: false, part: 0 }); await gdNote(p.id); return id; });
     ST.g.links[p.id] = { pre: '', id, sigs: {} }; saveLocal();
-    if (S.cur === p.id) { GL.state = 'on'; GL.err = ''; for (const t of TABLES) if (toGoogle(t.key)) GL.dirty.add(t.key); GL.now = true; gSoon(200); }
+    if (S.cur === p.id) { GL.state = 'on'; GL.err = ''; tick(true, true); for (const t of TABLES) if (toGoogle(t.key)) GL.dirty.add(t.key); GL.now = true; gSoon(200); }
     toast('This project now has its own file in Google Drive.');
   } catch (e) { GDB.err = e && e.code === 'elsewhere' ? 'Another device of yours is still connecting this project. Finish it there, or try again in 2 minutes.' : e && e.code === 'lost' ? 'The Google file of this project cannot be found any more. It may have been deleted, or your connected Google account cannot see it. Press Make a new file, and this project gets a new one. Nothing in Google is deleted.' : errText(e, true) + (e && e.made ? ' The file may have been made all the same, so look in your Drive before you try again.' : ''); if (S.cur === p.id) GL.state = link() ? 'on' : 'off'; }
   GDB.busy = ''; offer(); paintStatus();
@@ -406,7 +435,7 @@ function offer() {
   el.hidden = !show; if (!show) { el.replaceChildren(); return; }
   if (mine && GDB.busy) { setKids(el, h('span', { role: 'status' }, GDB.busy + '\u2026')); return; }
   if (held) { setKids(el, twinAsk(p)); return; }
-  setKids(el, h('span', null, h('b', null, 'Keep this project in Google Drive? '), mine && GDB.err ? h('span', { role: 'alert' }, GDB.err) : g.part ? 'The file is made, but Google Sheets has not been connected yet, so nothing is in it. Finish connecting to fill it.' : 'Connect Google Drive and Sheets, and the page makes a file for this project and keeps the prompt, rubric, change log and notes in it up to date.'),
+  setKids(el, h('span', null, h('b', null, 'Keep this project in Google Drive? '), mine && GDB.err ? h('span', { role: 'alert' }, GDB.err) : g.part ? 'The file is made, but Google Sheets has not been connected yet, so nothing is in it. Finish connecting to fill it.' : 'Connect Google Drive and Sheets, and the page makes a file for this project and keeps the prompt, rubric, change log, notes, expert submissions and chats in it up to date.'),
     h('span', { class: 'row', style: 'margin:0' }, h('button', { class: 'btn sm', type: 'button', id: 'driveGo', onclick: driveConnect }, LOST[p.id] && (!g.sheet || LOST[p.id] === g.sheet) ? 'Make a new file' : mine && GDB.err ? 'Try again' : 'Connect Google'), mine && GDB.err ? h('a', { href: 'https://claude.ai/customize/connectors', target: '_blank', rel: 'noopener' }, 'Open my connectors') : null, h('button', { class: 'link', type: 'button', id: 'driveNo', onclick: () => { GDB.err = ''; if (!g.sheet || g.part) { setGd(p.id, { no: true }); toast(window.__land && window.__land.role() === 'manager' ? 'Fine. You can connect later from this page.' : 'Fine. You can connect later on the Sheet tab.'); if (S.tab === 'intake' && typeof renderIntake === 'function') renderIntake(); } offer(); } }, 'Not now')));
 }
 
@@ -459,19 +488,20 @@ function paintStatus() {
   L.push(h('div', { class: 'sl-line' }, BUILD_ERR ? h('span', { class: 'sl-dot warn' }) : fresh(), BUILD_ERR ? 'This tab could not be built: ' + BUILD_ERR : 'This tab: up to date.'));
   const db = typeof DBX !== 'undefined' && DBX.col;
   L.push(h('div', { class: 'sl-line' }, h('span', { class: 'sl-dot ' + (!db ? '' : FEED.err ? 'warn' : FEED.dirty.size || FEED.busy ? 'busy' : 'ok') }),
-    !db ? 'Saved copy for Claude: off. This view saves in this browser only.' : FEED.err ? 'Saved copy for Claude: not saved yet (' + FEED.err + ').' : FEED.dirty.size || FEED.busy ? 'Saved copy for Claude: saving\u2026' : 'Saved copy for Claude: saved' + (FEED.at ? ' at ' + clock(FEED.at) : '') + '.'));
+    !db ? 'Saved copy for the AI: off. This view saves in this browser only.' : FEED.err ? 'Saved copy for the AI: not saved yet (' + FEED.err + ').' : FEED.dirty.size || FEED.busy ? 'Saved copy for the AI: saving\u2026' : 'Saved copy for the AI: saved' + (FEED.at ? ' at ' + clock(FEED.at) : '') + '.'));
   const gp = theProject(), gd = (gp && gp.gd) || {}, sheetId = gd.sheet || sheetOf(link()), open = sheetId ? h('a', { href: sheetUrl(sheetId), target: '_blank', rel: 'noopener' }, 'Open the Google Sheet') : null;
   const waiting = [...GL.dirty].filter(toGoogle).length, unread = [...GL.held].some(k => toGoogle(k) && !known('project'));
   if (GL.state === 'on') L.push(h('div', { class: 'sl-line' }, h('span', { class: 'sl-dot ' + (GL.err ? 'warn' : GL.busy || waiting ? 'busy' : 'ok') }),
     GL.err ? 'Google Sheet: ' + GL.err : GL.busy ? 'Google Sheet: ' + (GL.step || 'sending') + '\u2026' : waiting ? 'Google Sheet: ' + waiting + ' sheet' + (waiting === 1 ? '' : 's') + ' waiting to be sent.' : unread ? 'Google Sheet: waiting until your saved work has been read from your account, so that an older copy is never sent.' : 'Google Sheet: up to date' + (GL.at ? ', sent at ' + clock(GL.at) : '') + '.',
     open, h('button', { class: 'link', onclick: () => { for (const t of TABLES) if (toGoogle(t.key)) GL.dirty.add(t.key); GL.err = ''; GL.now = true; gSoon(100); paintStatus(); } }, 'Send now'), h('button', { class: 'link', onclick: gRead }, 'Read comments'), h('button', { class: 'link', onclick: gStop }, 'Stop sending')));
-  else if (GL.state === 'busy') L.push(h('div', { class: 'sl-line' }, h('span', { class: 'sl-dot busy' }), 'Google Sheet: ' + (GL.step || 'connecting') + '\u2026 If Claude asks, choose Allow.'));
+  else if (GL.state === 'busy') L.push(h('div', { class: 'sl-line' }, h('span', { class: 'sl-dot busy' }), 'Google Sheet: ' + (GL.step || 'connecting') + '\u2026 If you are asked, choose Allow.'));
   else if (gp && TWIN[gp.id] === true && twins(gp).length) L.push(h('div', { class: 'sl-line' }, h('span', { class: 'sl-dot warn' }), twinAsk(gp)));
   else if (gd.sheet) L.push(h('div', { class: 'sl-line' }, h('span', { class: 'sl-dot ' + (GL.err ? 'warn' : '') }), GL.err ? 'Google Drive: ' + GL.err : 'Google Drive: not being updated.', h('button', { class: 'btn sm', disabled: !!GDB.busy, onclick: driveConnect }, LOST[S.cur] === gd.sheet ? 'Make a new file' : 'Connect again'), LOST[S.cur] === gd.sheet ? null : open));
   else if (!ST.g.id) L.push(h('div', { class: 'sl-line' }, h('span', { class: 'sl-dot' }), 'Google Drive: this project has no file there yet.', gp ? h('button', { class: 'btn sm', id: 'driveGo2', disabled: !!GDB.busy, onclick: driveConnect }, 'Connect Google Drive and Sheets') : null));
   else L.push(h('div', { class: 'sl-line' }, h('span', { class: 'sl-dot ' + (GL.err ? 'warn' : '') }), GL.err ? 'Google Sheet: ' + GL.err : 'Google Sheet: not connected for this project. Press Connect, choose Allow, and this project gets its own LIVE tabs that follow your work.',
     h('button', { class: 'btn sm', onclick: gConnect }, 'Connect Google Sheet'), open));
   if (gd.folder) L.push(h('div', { class: 'sl-line' }, h('span', { class: 'sl-dot ok' }), 'Drive folder of this project.', h('a', { href: driveUrl(gd.folder), target: '_blank', rel: 'noopener' }, 'Open the folder'), h('button', { class: 'link', disabled: !!GDB.busy, onclick: driveBackup }, 'Save a backup there')));
+  if (GL.state === 'on' && gd.sheet && gd.all == null) L.push(h('div', { class: 'sl-line' }, h('span', { class: 'sl-dot' }), 'Expert submissions, chats and the list of grader pictures are not in this file yet. Anyone you shared it with would see them.', h('button', { class: 'btn sm', id: 'slMore', onclick: () => setMore(true) }, 'Add them'), h('button', { class: 'link', onclick: () => setMore(false) }, 'Leave them out')));
   if (GDB.pid === S.cur && (GDB.busy || GDB.err)) L.push(h('div', { class: 'sl-line' }, h('span', { class: 'sl-dot ' + (GDB.busy ? 'busy' : 'warn') }), GDB.busy ? GDB.busy + '\u2026' : GDB.err));
   if (!theProject()) L.push(h('div', { class: 'sl-line' }, h('span', { class: 'sl-dot warn' }), 'This is the made-up example. Open one of your projects at the top to see its sheet.'));
   setKids(statusEl, L);
@@ -492,12 +522,14 @@ function paintGrid() {
 }
 function paintAll() { if (S.tab !== 'sheet') return; mount(); paintStatus(); paintTabs(); paintGrid(); }
 
+function setMore(on) { const p = theProject(); if (!p) return; setGd(p.id, { all: !!on }); WOKE = 0; tick(true, true); paintAll(); }
 function openScope() {
   let close; const again = () => { saveLocal(); tick(true, true); paintAll(); };
   const box = (on, text, fn) => h('label', { class: 'sl-pick' }, h('input', { type: 'checkbox', checked: on, onchange: e => { fn(e.target.checked); again(); } }), h('span', null, text));
   const cur = theProject(), ls = libs(), ts = labTasks(); if (!cur) { toast('Open a project first.'); return; }
   close = modal(h('div', null, h('h2', null, 'What goes in the sheet'),
-    h('p', { class: 'hint' }, 'The sheet always shows the project that is open, now ' + cur.name + '. Its library rubrics and Lab tasks are ticked to start with. Untick one to leave it out. Expert submissions are never included.'),
+    h('p', { class: 'hint' }, 'The sheet always shows the project that is open, now ' + cur.name + '. Its library rubrics and Lab tasks are ticked to start with. Untick one to leave it out.'),
+    box(moreOn(cur), 'Expert submissions, chats and the list of grader pictures. Anyone you share the sheet with can read them.', v => setMore(v)),
     h('h3', null, 'Library rubrics'), ls.length ? ls.map(R => box(inLib(R), R.name + ' (' + (R.rows || []).length + ' rows)', v => { ST.scope.lib[R.id] = v; })) : h('p', { class: 'hint' }, 'None.'),
     h('h3', null, 'Iteration Lab tasks'), ts.length ? ts.map(t => box(inTask(t), (t.title || 'Untitled task') + ' (' + (t.rows || []).length + ' rows)', v => { ST.scope.tasks[t.id] = v; })) : h('p', { class: 'hint' }, 'None yet. Tasks show here after the Iteration Lab has been opened once in this browser.'),
     h('h3', null, 'Sheets sent to Google'), h('div', { class: 'sl-cols' }, TABLES.map(t => box(toGoogle(t.key), t.name, v => { ST.gtabs[t.key] = v; if (v) GL.dirty.add(t.key); if (GL.state === 'on') gSoon(800); }))),

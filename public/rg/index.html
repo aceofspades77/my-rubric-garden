@@ -6,7 +6,7 @@
 <script src="lovable-runtime.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rubric Garden</title>
-<meta name="claude:search" content="Rubric Garden is a workspace for drafting grading rubrics for tasks given to an AI model. You paste a task prompt, load or describe its input files, click a sentence and get suggested rubric rows sorted into Explicit, Implicit and Taste, then keep, edit and export them. Each project is its own container, with its own knowledge, grader pictures, rubric, library, expert submissions, grading rounds and chats with Claude that see only that project. A new one opens empty with a starter structure. Dark glass panels on an aqua to lime gradient, with a hexagon radar that shows how far each part of the task is. Also called a rubric builder or rubric drafting tool.">
+<meta name="claude:search" content="Rubric Garden is a workspace for drafting grading rubrics for tasks given to an AI model. You paste a task prompt, load or describe its input files, click a sentence and get suggested rubric rows sorted into Explicit, Implicit and Taste, then keep, edit and export them. Each project is its own container, with its own knowledge, grader pictures, rubric, library, expert submissions, grading rounds and chats with the AI that see only that project. A new one opens empty with a starter structure. Dark glass panels on an aqua to lime gradient, with a hexagon radar that shows how far each part of the task is. Also called a rubric builder or rubric drafting tool.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='translate(20 20)'%3E%3Ccircle r='6.2' cy='-10.5' fill='%23f49ac1'/%3E%3Ccircle r='6.2' cy='-10.5' fill='%23b8aef5' transform='rotate(72)'/%3E%3Ccircle r='6.2' cy='-10.5' fill='%238fdcbb' transform='rotate(144)'/%3E%3Ccircle r='6.2' cy='-10.5' fill='%23ffc9a3' transform='rotate(216)'/%3E%3Ccircle r='6.2' cy='-10.5' fill='%23f7b3d2' transform='rotate(288)'/%3E%3Ccircle r='5.4' fill='%23ffe08a'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -502,6 +502,7 @@ body:not(.wfmode) #gardenBack{position:absolute}
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="ai-name.js"></script>
 <script src="brain.js"></script>
 <script src="sync.js"></script>
 <script src="landing.js"></script>
@@ -1491,7 +1492,7 @@ const S = { projects: {}, order: [], cur: 'example', tab: 'draft', src: 'prompt'
 const FILES = {};                       // runtime only: parsed files per project (data for previews and pictures)
 const CAP = { sample: null, sampleKnown: false, downloads: null, images: null, dbKnown: false, owner: null, canWrite: null };
 /* a shared copy of someone else's page cannot run Claude for the visitor, so say what to do instead */
-const noClaudeMsg = () => CAP.owner === false ? 'Claude suggestions only run for the owner of this page and for people in the same organization. Ask the person who shared it for the page file, then have your own Claude publish a copy for you.' : 'Claude is not reachable in this view. Open this page inside the Claude app or on claude.ai to get suggestions.';
+const noClaudeMsg = () => CAP.owner === false ? 'AI suggestions only run for the owner of this page and for people in the same organization. Ask the person who shared it for the page file, then follow Route A on the Set up tab.' : AIN('The AI is not reachable in this view. Open this page from its original link, signed in, to get suggestions.');
 const GEN = { ctl: null, key: null, got: 0, msg: '', err: '' };
 const P = () => S.projects[S.cur];
 const files = () => FILES[S.cur] || (FILES[S.cur] = []);
@@ -1745,7 +1746,7 @@ function editRow(r, patch) { Object.assign(r, patch, { u: Date.now() }); touch('
 /* the prompt as it goes into a request. A very long one keeps its start and its end, and the request says what is left out */
 const PROMPT_MAX = 40000;
 function cutPrompt(t, cap = PROMPT_MAX) { t = String(t || ''); if (t.length <= cap) return t; const a = Math.floor(cap * 0.7); return t.slice(0, a) + '\n\n[... ' + fmt(t.length - cap) + ' characters from the middle of the prompt are left out of this request because it is very long. The tested model does get them. Never report something as missing from the prompt when it could stand in this gap ...]\n\n' + t.slice(a - cap); }
-const longPrompt = p => p.prompt.length > PROMPT_MAX ? 'This prompt is very long (' + fmt(p.prompt.length) + ' characters). It is saved in full, but a request to Claude carries only its start and its end, and leaves out ' + fmt(p.prompt.length - PROMPT_MAX) + ' characters from the middle. Claude is told so. A sentence you pick on Draft is always sent.' : '';
+const longPrompt = p => p.prompt.length > PROMPT_MAX ? 'This prompt is very long (' + fmt(p.prompt.length) + AIN(' characters). It is saved in full, but a request to the AI carries only its start and its end, and leaves out ') + fmt(p.prompt.length - PROMPT_MAX) + AIN(' characters from the middle. The AI is told so. A sentence you pick on Draft is always sent.') : '';
 
 /* ============ digest of the bundle for Claude ============ */
 function fitBudget(texts, budget) {
@@ -1818,18 +1819,18 @@ function fbText(p, sel, redo) {
 function sendComment(again) {
   const p = P(), sel = curSel(), t = FB.t.trim().slice(0, 2000); if (!sel) return; if (!t) { toast('Write your comment first.'); return; }
   p.fb = [...(p.fb || []), { id: uid('f'), t, at: Date.now(), sk: FB.one ? sel.key : '' }].slice(-60); FB.t = ''; FB.one = false; touch('main', p);
-  if (!again) { renderIdeas(); toast('Comment saved. Claude follows it the next time you ask for ideas.'); return; }
+  if (!again) { renderIdeas(); toast(AIN('Comment saved. The AI follows it the next time you ask for ideas.')); return; }
   const redo = ideasOf(p, sel).filter(i => !i.hidden && !i.added);
   if (isManual()) { renderIdeas(); copyRequest('mix', redo); } else askIdeas('mix', redo);
 }
 function commentBox(p, sel, busy, list) {
   if (FB.pid !== p.id) Object.assign(FB, { pid: p.id, t: '', one: false }); const all = fbFor(p, sel), aside = ideasOf(p, sel).filter(i => i.aside && i.hidden);
-  return h('div', { class: 'tip fb' }, h('label', { class: 'fbh', for: 'fbBox' }, 'Comments for Claude'),
+  return h('div', { class: 'tip fb' }, h('label', { class: 'fbh', for: 'fbBox' }, AIN('Comments for the AI')),
     h('textarea', { id: 'fbBox', rows: 2, maxlength: 2000, placeholder: 'What should change? For example: shorter rows, more about the chart, no rows on file names', value: FB.t, oninput: e => { FB.t = e.target.value; } }),
     h('div', { class: 'row' }, h('button', { class: 'btn sm', id: 'fbRedo', type: 'button', disabled: busy, onclick: () => sendComment(true) }, isManual() ? 'Copy a new request with my comment' : list.some(i => !i.added) ? 'Redo these ideas' : 'Get ideas with my comment'), h('button', { class: 'btn sm ghost', id: 'fbSave', type: 'button', onclick: () => sendComment(false) }, 'Save for next time'),
       h('label', { class: 'chk' }, h('input', { type: 'checkbox', id: 'fbOne', checked: FB.one, onchange: e => { FB.one = e.target.checked; } }), sel.n > 1 ? 'these sentences only' : 'this sentence only')),
     aside.length && !busy ? h('div', { class: 'row' }, h('button', { class: 'link', id: 'fbBack', type: 'button', onclick: () => { for (const i of aside) { i.hidden = false; i.aside = false; } saveLocal(); renderIdeas(); } }, 'Bring back the ' + aside.length + ' earlier idea' + (aside.length > 1 ? 's' : ''))) : null,
-    all.length ? h('ul', { class: 'fblist', 'aria-label': 'Comments Claude is following' }, all.map(c => h('li', null, h('span', null, c.t, h('small', null, c.sk ? (sel.n > 1 ? 'These sentences only' : 'This sentence only') : 'Every sentence in this project')), h('button', { class: 'icon', type: 'button', title: 'Remove. Claude stops following it', 'aria-label': 'Remove comment: ' + clip(c.t, 60), onclick: () => { p.fb = p.fb.filter(x => x.id !== c.id); p.fbGone = [...(p.fbGone || []), c.id].slice(-300); touch('main', p); renderIdeas(); } }, '\u00d7')))) : null);
+    all.length ? h('ul', { class: 'fblist', 'aria-label': AIN('Comments the AI is following') }, all.map(c => h('li', null, h('span', null, c.t, h('small', null, c.sk ? (sel.n > 1 ? 'These sentences only' : 'This sentence only') : 'Every sentence in this project')), h('button', { class: 'icon', type: 'button', title: AIN('Remove. The AI stops following it'), 'aria-label': 'Remove comment: ' + clip(c.t, 60), onclick: () => { p.fb = p.fb.filter(x => x.id !== c.id); p.fbGone = [...(p.fbGone || []), c.id].slice(-300); touch('main', p); renderIdeas(); } }, '\u00d7')))) : null);
 }
 /* how many ideas each run asks for: any whole number from 1 to ASK_MAX, typed by her. PER holds what is in the box until it is taken over, so a redraw cannot lose it */
 const ASK_MAX = 50, PER = { pid: '', t: null, note: '', at: '' };
@@ -1917,16 +1918,16 @@ function normIdea(o) {
 }
 function parseIdeaLine(line) { const s = line.trim().replace(/,$/, ''); const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b <= a) return null; try { return normIdea(JSON.parse(s.slice(a, b + 1))); } catch (e) { return null; } }
 const ERR_COPY = {
-  not_granted: 'Claude was not allowed for this page, so it cannot suggest rows here. Reload the page and choose Allow when asked.', sampling_disabled: 'Claude is not available on this account for pages like this one.',
-  rate_limited: 'Claude is busy or your usage limit was reached. Wait a little, then press the button again.', session_expired: 'Your sign-in ran out. Sign in to Claude again, then reload this page.',
-  refused: 'Claude declined this request. Try a different sentence.', empty_completion: 'Claude sent back nothing. Try again, or ask for fewer ideas.', invalid_json: 'The answer came back in a shape the page could not read. Press the button to try again.',
-  prompt_too_large: 'The prompt plus the file notes are too long to send. Remove a few large files on the Load tab and try again.', upstream_error: 'The connection dropped part way. Press the button to try again.', images_unavailable: 'This view cannot send pictures to Claude.', image_rejected: 'One of the pictures could not be sent (too large or an unusual type).'
+  get not_granted() { return AIN('The AI was not allowed for this page, so it cannot suggest rows here. Reload the page and choose Allow when asked.'); }, sampling_disabled: 'AI is not available on this account for pages like this one.',
+  get rate_limited() { return AIN('The AI is busy or your usage limit was reached. Wait a little, then press the button again.'); }, session_expired: 'Your sign-in ran out. Sign in again, then reload this page.',
+  get refused() { return AIN('The AI declined this request. Try a different sentence.'); }, get empty_completion() { return AIN('The AI sent back nothing. Try again, or ask for fewer ideas.'); }, invalid_json: 'The answer came back in a shape the page could not read. Press the button to try again.',
+  prompt_too_large: 'The prompt plus the file notes are too long to send. Remove a few large files on the Load tab and try again.', upstream_error: 'The connection dropped part way. Press the button to try again.', get images_unavailable() { return AIN('This view cannot send pictures to the AI.'); }, image_rejected: 'One of the pictures could not be sent (too large or an unusual type).'
 };
 const errCopy = e => (CAP.owner === false && e && ['not_granted', 'sampling_disabled', 'capability_disabled', 'not_declared'].includes(e.code)) ? noClaudeMsg() : (ERR_COPY[e && e.code] || ERR_COPY.upstream_error);
 
 async function askIdeas(mode, redo) {
   const p = P(), sel = curSel(); if (!sel) return;
-  if (!CAP.sample) { GEN.err = CAP.sampleKnown ? noClaudeMsg() : 'Still connecting to Claude. Give it a few seconds and press again.'; renderIdeas(); return; }
+  if (!CAP.sample) { GEN.err = CAP.sampleKnown ? noClaudeMsg() : AIN('Still connecting to the AI. Give it a few seconds and press again.'); renderIdeas(); return; }
   if (GEN.ctl) GEN.ctl.abort(); chooseEnd();
   const n = perAsk(p), ctl = new AbortController(); Object.assign(GEN, { ctl, key: sel.key, got: 0, err: '', msg: 'Thinking. The first ideas usually land within a minute.' });
   const list = p.ideas[sel.key] || (p.ideas[sel.key] = []); const batch = (list.reduce((a, i) => Math.max(a, i.batch || 0), 0)) + 1;
@@ -1951,23 +1952,23 @@ const PASTE = { key: '', t: '', redo: [] };   // copy-and-paste mode: the answer
 async function copyRequest(mode, redo) {
   const sel = curSel(); if (!sel) return; if (chooseEnd()) renderIdeas(); PASTE.key = sel.key; PASTE.redo = redo || []; let text = buildIdeaPrompt(P(), sel, mode, perAsk(P()), 40000, redo); if (window.__custom) text = window.__custom.wrap(text, P()); let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { const ta = h('textarea', { class: 'sr' }, text); document.body.append(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (x) { } ta.remove(); }
-  if (ok) toast('Request copied (' + fmt(text.length) + ' characters). Paste it into your AI chat and send it.');
+  if (ok) toast('Request copied (' + fmt(text.length) + AIN(' characters). Paste it into your AI chat and send it.'));
   else modal(h('div', null, h('p', { class: 'mtext' }, 'Copying is blocked in this view. Click in the box, select everything, and copy it yourself.'), h('textarea', { class: 'big', readonly: true, id: 'reqBox' }, text)), { wide: true });
 }
 function pasteAnswer(text) {
-  const p = P(), sel = curSel(); if (!sel) return; text = String(text || ''); if (!text.trim()) { toast('Paste the answer from your AI chat into the box first.'); return; }
+  const p = P(), sel = curSel(); if (!sel) return; text = String(text || ''); if (!text.trim()) { toast(AIN('Paste the answer from your AI chat into the box first.')); return; }
   const list = p.ideas[sel.key] || (p.ideas[sel.key] = []); const batch = list.reduce((a, i) => Math.max(a, i.batch || 0), 0) + 1; let got = 0; const take = i => { if (i) { i.batch = batch; list.push(i); got++; } };
   for (const line of text.split('\n')) take(parseIdeaLine(line));
   if (!got) { try { const a = text.indexOf('['), b = text.lastIndexOf(']'); for (const o of JSON.parse(text.slice(a, b + 1))) take(normIdea(o)); } catch (e) { } }
   if (!got) for (const m of text.matchAll(/\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g)) { try { take(normIdea(JSON.parse(m[0]))); } catch (e) { } }
   if (got) { if (PASTE.key === sel.key) for (const i of PASTE.redo) if (!i.added && !i.hidden) { i.hidden = true; i.aside = true; } PASTE.redo = []; PASTE.t = ''; }
   saveLocal(); renderIdeas(); renderSentences();
-  toast(got ? got + ' card' + (got > 1 ? 's' : '') + ' made from the answer.' : 'No rows were found in that answer. Ask the AI to send it again as one JSON object per line.');
+  toast(got ? got + ' card' + (got > 1 ? 's' : '') + ' made from the answer.' : AIN('No rows were found in that answer. Ask the AI to send it again as one JSON object per line.'));
 }
 
 /* one read of the whole bundle: plain notes plus a line on each picture */
 async function studyBundle() {
-  const p = P(), fl = files(); if (!CAP.sample) { toast(CAP.sampleKnown ? noClaudeMsg() : 'Still connecting to Claude. Try again in a few seconds.'); return; }
+  const p = P(), fl = files(); if (!CAP.sample) { toast(CAP.sampleKnown ? noClaudeMsg() : AIN('Still connecting to the AI. Try again in a few seconds.')); return; }
   if (S.study) return; const ctl = new AbortController(); S.study = { ctl, pid: p.id, msg: 'Reading the prompt and the file facts' }; const show = () => { if (S.tab === 'load') renderLoad(); }; show();
   try {
     const pics = fl.filter(f => f.img && !f.img.bad && !p.pics[f.name]);
@@ -2017,7 +2018,7 @@ async function takeFiles(fileList, pid = S.cur, next) {
       if (en.from && p.digest.some(d => d.name === en.from + '/' + en.name)) en.name = en.from + '/' + en.name;   // the same zip again
       S.reading.msg = 'Reading ' + en.name; renderReading();
       const F = await readEntry(en); const old = list.findIndex(x => x.name === F.name); if (p.digest.some(x => x.name === F.name && x.size !== F.size)) notes.push(F.name + ' was already here. The newer file took its place.'); if (old >= 0) { if (list[old].img) URL.revokeObjectURL(list[old].img.url); list.splice(old, 1, F); } else list.push(F);
-      const cap = F.kind === 'doc' ? 45000 : 30000, was = p.digest.find(x => x.name === F.name); if (F.digest.length > cap) notes.push(F.name + ' is long. Claude gets its first ' + fmt(cap - 200) + ' characters, and is told that the rest is left out.');
+      const cap = F.kind === 'doc' ? 45000 : 30000, was = p.digest.find(x => x.name === F.name); if (F.digest.length > cap) notes.push(F.name + AIN(' is long. The AI gets its first ') + fmt(cap - 200) + ' characters, and is told that the rest is left out.');
       if (was && (was.size !== F.size || was.facts !== F.facts)) delete p.pics[F.name];   /* another file under the same name: what Claude said about the old picture is not about this one */
       const d = { name: F.name, kind: F.kind, badge: F.badge, size: F.size, facts: F.facts, quirks: F.quirks.slice(0, 40), text: F.digest.length > cap ? F.digest.slice(0, cap - 200) + '\n[... shortened to fit: this is the first ' + fmt(cap - 200) + ' of ' + fmt(F.digest.length) + ' characters. The rest of this file is not included ...]' : F.digest }; if (p.pics[F.name]) d.pic = p.pics[F.name]; if (F.tip) d.tip = F.tip; if (F.img) d.img = 1;
       if (F.tables.length === 1 && !F.geo) d.sig = hash(F.tables[0].fields.join('|'));
@@ -2195,7 +2196,7 @@ function fileCard(d, F) {
     picHover(h('span', { class: 'badge k-' + d.kind }, d.badge), F, d), pic,
     h('div', { class: 'fmain' }, h('div', { class: 'fname' }, d.name), h('div', { class: 'facts' }, d.facts + ' \u00b7 ' + sizeLabel(d.size)),
       d.tip ? h('div', { class: 'ftip' }, d.tip) : null,
-      d.kind === 'image' || d.img ? h('div', { class: 'cap' }, p.pics[d.name] ? p.pics[d.name] : 'Claude has not looked at this picture yet.') : null,
+      d.kind === 'image' || d.img ? h('div', { class: 'cap' }, p.pics[d.name] ? p.pics[d.name] : AIN('The AI has not looked at this picture yet.')) : null,
       !F ? h('div', { class: 'stale' }, 'Notes kept from last time. Add the file again to draw previews from it.') : null,
       q.length ? h('details', { class: 'quirks' }, h('summary', null, q.length + ' odd thing' + (q.length > 1 ? 's' : '') + ' measured'), h('ul', null, q.slice(0, 30).map(x => h('li', null, x)))) : null),
     S.cur === 'example' ? null : h('button', { class: 'icon', 'aria-label': 'Remove ' + d.name, onclick: () => removeFile(d.name) }, '\u00d7'));
@@ -2214,7 +2215,7 @@ function dropFold(drop, p) {
 /* card B, second half: the author describes the files in her own words. While she types, only the count, the line in card C and the study button
    are touched, so the box keeps its cursor. */
 const descCountText = p => { const n = (p.filesDesc || '').length; return n >= DESC_MAX ? fmt(DESC_MAX) + ' of ' + fmt(DESC_MAX) + ' characters. That is the limit, so anything past it was left out.' : fmt(n) + ' of ' + fmt(DESC_MAX) + ' characters'; };
-const descNoteText = p => 'You also described your files in your own words (' + fmt((p.filesDesc || '').length) + ' characters). Claude reads that description with every request for row ideas, when it studies the bundle, and on the Map tab. It is told these are your words and not measurements.';
+const descNoteText = p => 'You also described your files in your own words (' + fmt((p.filesDesc || '').length) + AIN(' characters). The AI reads that description with every request for row ideas, when it studies the bundle, and on the Map tab. It is told these are your words and not measurements.');
 function paintDesc(p) {
   const c = $('#descCount'), n = $('#descNote'), b = $('#studyBtn'), d = descOf(p);
   if (c) c.textContent = descCountText(p);
@@ -2224,7 +2225,7 @@ function paintDesc(p) {
 function descBox(p) {
   return h('div', { class: 'descbox' },
     h('label', { class: 'dlab', for: 'filesDesc' }, 'Or describe your files'),
-    h('p', { class: 'hint', id: 'descHint' }, 'Paste or type what you have: the file names, what each one holds, its columns and units, how big it is, anything odd about it. Claude reads this with every request, next to anything the page measured. It is your own description, so Claude is told it was not measured.'),
+    h('p', { class: 'hint', id: 'descHint' }, AIN('Paste or type what you have: the file names, what each one holds, its columns and units, how big it is, anything odd about it. The AI reads this with every request, next to anything the page measured. It is your own description, so the AI is told it was not measured.')),
     h('textarea', { id: 'filesDesc', class: 'short', maxlength: DESC_MAX, 'aria-describedby': 'descHint', placeholder: 'Example: visits.csv, one row per dog park visit, 2,140 rows. Columns: date, park, dog_id, minutes. parks.xlsx, 12 parks with size and opening hours.',
       oninput: e => { if (e.target.value.length > DESC_MAX) e.target.value = e.target.value.slice(0, DESC_MAX); p.filesDesc = e.target.value; touch('main'); paintDesc(p); } }, p.filesDesc || ''),
     h('div', { class: 'row' }, h('span', { class: 'hint in' }, 'Saves with this project, like the prompt.'), h('span', { class: 'count', id: 'descCount' }, descCountText(p))));
@@ -2263,18 +2264,18 @@ function renderLoad() {
         ex || !window.__later ? null : window.__later.box(p),
         ex || isLater(p) ? null : descBox(p),
         stale ? h('div', { class: 'tip' }, 'Welcome back. Your prompt, file notes and saved rows are all here. Pictures and previews need the real files, so add them again when you want those.') : null,
-        fl.some(f => f.img) && CAP.sampleKnown && CAP.sample && !CAP.images ? h('div', { class: 'tip' }, 'This view cannot send pictures to Claude, so pictures are matched to rows by file name only.') : null,
+        fl.some(f => f.img) && CAP.sampleKnown && CAP.sample && !CAP.images ? h('div', { class: 'tip' }, AIN('This view cannot send pictures to the AI, so pictures are matched to rows by file name only.')) : null,
         cutNotes(p).length ? h('div', { class: 'tip', id: 'cutTip' }, h('b', null, 'The notes on ' + num1(cutNotes(p).length, 'file') + ' are cut short: '), clip(cutNotes(p).map(d => d.name).join(', '), 300) + '. ', CUT_TIP) : null,
         h('div', { class: 'files' }, p.digest.map(d => fileCard(d, fl.find(f => f.name === d.name)))))),
     h('section', { class: 'card' }, h('h2', null, h('span', { class: 'step' }, 'C'), 'What the page found'),
       p.digest.length ? h('p', { class: 'hint' }, 'The page measured ' + p.digest.length + ' file' + (p.digest.length > 1 ? 's' : '') + ' right here in your browser and found ' + allQ + ' odd thing' + (allQ === 1 ? '' : 's') + ' (blanks, repeats, values typed 2 ways, stand-in numbers). Those counts are facts. They are what makes Implicit rows specific to your data.') : h('p', { class: 'hint' }, 'Add files and the page will measure them: row counts, blanks, repeats, values typed 2 ways, date ranges, and whether tables link up.'),
       p.links && p.links.length ? h('div', null, h('h4', null, 'How the tables link up'), h('ul', { class: 'judg' }, p.links.map(x => h('li', null, x)))) : null,
       h('p', { class: 'hint', id: 'descNote', hidden: !descOf(p) }, descOf(p) ? descNoteText(p) : ''),
-      isManual() ? h('p', { class: 'hint' }, 'The extra "study the bundle" step needs Claude built in, so it is skipped in this copy. Nothing is lost: the measured facts above still travel inside every request you copy.') : h('div', { class: 'row' }, h('button', { class: 'btn', id: 'studyBtn', disabled: !!S.study || (!p.prompt.trim() && !p.digest.length && !descOf(p)), onclick: studyBundle }, n ? 'Ask Claude to study the bundle again' : 'Ask Claude to study the bundle'),
-        S.study && S.study.pid === p.id ? h('span', { class: 'working' }, h('span', { class: 'spin' }), S.study.msg + '\u2026', h('button', { class: 'link', onclick: () => S.study && S.study.ctl.abort() }, 'Stop')) : S.study ? h('span', { class: 'hint in' }, 'Claude is studying another project right now. You can start this one when that is done.') : h('span', { class: 'hint in' }, 'Optional, about a minute. Claude reads the prompt plus the measured facts once, describes each picture, and lists what a careless analyst would miss. Every later suggestion uses those notes.')),
+      isManual() ? h('p', { class: 'hint' }, 'The extra "study the bundle" step needs AI built in, so it is skipped in this copy. Nothing is lost: the measured facts above still travel inside every request you copy.') : h('div', { class: 'row' }, h('button', { class: 'btn', id: 'studyBtn', disabled: !!S.study || (!p.prompt.trim() && !p.digest.length && !descOf(p)), onclick: studyBundle }, n ? AIN('Ask the AI to study the bundle again') : AIN('Ask the AI to study the bundle')),
+        S.study && S.study.pid === p.id ? h('span', { class: 'working' }, h('span', { class: 'spin' }), S.study.msg + '\u2026', h('button', { class: 'link', onclick: () => S.study && S.study.ctl.abort() }, 'Stop')) : S.study ? h('span', { class: 'hint in' }, AIN('The AI is studying another project right now. You can start this one when that is done.')) : h('span', { class: 'hint in' }, AIN('Optional, about a minute. The AI reads the prompt plus the measured facts once, describes each picture, and lists what a careless analyst would miss. Every later suggestion uses those notes.'))),
       p.notes && !n ? h('p', { class: 'hint' }, 'Earlier notes were made ' + (p.notes.later ? 'while the files were still to come' : 'from files or your description') + ', so they are set aside. Study again for fresh ones.') : null,
       notes),
-    h('p', { class: 'privacy' }, 'Your files are opened inside this page and stay on your device. When you ask for ideas, the page sends Claude your prompt, your own description of the files if you wrote one, and a summary of each file (column names, counts, a few sample rows, document text), the same as attaching them to a chat. Pictures are sent only when you press the study button.'));
+    h('p', { class: 'privacy' }, AIN('Your files are opened inside this page and stay on your device. When you ask for ideas, the page sends the AI your prompt, your own description of the files if you wrote one, and a summary of each file (column names, counts, a few sample rows, document text), the same as attaching them to a chat. Pictures are sent only when you press the study button.')));
   renderReading();
 }
 
@@ -2347,7 +2348,7 @@ function typeGuide(open) {
 function chooseOpen() { if (S.sel && S.sel.src !== S.src) S.sel = null; chooseStart(); renderSentences(); renderIdeas(); const d = $('#chooseDone'); if (d) d.focus({ preventScroll: true }); if (window.innerWidth < 900) $('#paneL').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 function renderIdeas() {
   const p = P(), pane = $('#paneR'); if (!pane) return; const sel = curSel();
-  if (!sel) { setKids(pane, h('div', { class: 'card start' }, h('h2', null, 'Pick a sentence to begin'), h('p', null, isManual() ? 'Click any sentence on the left. You then copy a ready-made request into your AI chat, paste its answer back, and get row ideas sorted into the 3 types. Keep the ones you like and they land in My rubric.' : 'Click any sentence on the left. Claude reads it next to your files and suggests rows for it, as many as you ask for, sorted into the 3 types. Keep the ones you like and they land in My rubric.'), choosing() ? null : h('p', { class: 'hint' }, 'To work on a few sentences as one, ', h('button', { class: 'link', id: 'chooseBtn', type: 'button', onclick: chooseOpen }, 'choose sentences together'), '. They do not have to be next to each other.')), typeGuide(true)); return; }
+  if (!sel) { setKids(pane, h('div', { class: 'card start' }, h('h2', null, 'Pick a sentence to begin'), h('p', null, isManual() ? AIN('Click any sentence on the left. You then copy a ready-made request into your AI chat, paste its answer back, and get row ideas sorted into the 3 types. Keep the ones you like and they land in My rubric.') : AIN('Click any sentence on the left. The AI reads it next to your files and suggests rows for it, as many as you ask for, sorted into the 3 types. Keep the ones you like and they land in My rubric.')), choosing() ? null : h('p', { class: 'hint' }, 'To work on a few sentences as one, ', h('button', { class: 'link', id: 'chooseBtn', type: 'button', onclick: chooseOpen }, 'choose sentences together'), '. They do not have to be next to each other.')), typeGuide(true)); return; }
   const list = ideasOf(p, sel).filter(i => !i.hidden); const busy = GEN.ctl && GEN.key === sel.key; const manual = isManual(); const can = !!CAP.sample || manual; const n = PER.pid === p.id && PER.t != null ? readCount(PER.t, lastCount(p)).n : lastCount(p);
   const go = mode => manual ? copyRequest(mode) : askIdeas(mode);
   const steer = (mode, label, cls) => h('button', { class: 'btn sm ' + cls, disabled: busy || !can, onclick: () => go(mode) }, manual ? label.replace(/^More /, 'Copy: only ') : label);
@@ -2366,10 +2367,10 @@ function renderIdeas() {
       GEN.err && GEN.key === sel.key || (GEN.err && !list.length) ? h('div', { class: 'errbox' }, GEN.err) : null,
       longPrompt(p) ? h('p', { class: 'hint' }, longPrompt(p)) : null,
       manual ? h('div', { class: 'manual' },
-        h('p', null, h('b', null, 'Claude is not built into this copy, so ideas travel by copy and paste. '), 'That works with ChatGPT, Claude or any other AI chat.'),
-        h('ol', null, h('li', null, 'Press a Copy button above. It copies a ready-made request for the sentence you picked.'), h('li', null, 'Paste it into your AI chat and send it.'), h('li', null, 'Copy the whole answer, paste it in the box below, and press Make cards.')),
-        h('label', { class: 'sr', for: 'pasteBox' }, 'Answer from your AI chat'), h('textarea', { id: 'pasteBox', class: 'big short', placeholder: 'Paste the answer from your AI chat here', value: PASTE.at === sel.key ? PASTE.t : '', oninput: e => { PASTE.at = sel.key; PASTE.t = e.target.value; } }),
-        h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => pasteAnswer($('#pasteBox').value) }, 'Make cards'), h('button', { class: 'link', onclick: () => setTab('setup') }, 'Set-up guide'), CAP.owner === false ? h('span', { class: 'hint in' }, 'Want it automatic? Ask the person who shared this page for the file, then have your own Claude publish a copy for you.') : null)) : null,
+        h('p', null, h('b', null, 'AI is not built into this copy, so ideas travel by copy and paste. '), 'That works with any AI chat.'), window.__ai.pick('aiPickDraft'),
+        h('ol', null, h('li', null, 'Press a Copy button above. It copies a ready-made request for the sentence you picked.'), h('li', null, AIN('Paste it into your AI chat and send it.')), h('li', null, 'Copy the whole answer, paste it in the box below, and press Make cards.')),
+        h('label', { class: 'sr', for: 'pasteBox' }, AIN('Answer from your AI chat')), h('textarea', { id: 'pasteBox', class: 'big short', placeholder: AIN('Paste the answer from your AI chat here'), value: PASTE.at === sel.key ? PASTE.t : '', oninput: e => { PASTE.at = sel.key; PASTE.t = e.target.value; } }),
+        h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => pasteAnswer($('#pasteBox').value) }, 'Make cards'), h('button', { class: 'link', onclick: () => setTab('setup') }, 'Set-up guide'), CAP.owner === false ? h('span', { class: 'hint in' }, 'Want it automatic? Ask the person who shared this page for the file, then follow Route A in the set-up guide.') : null)) : null,
       commentBox(p, sel, busy, list)),
     h('div', { class: 'groups' }, Object.keys(TYPES).map(k => h('section', { class: 'grp g-' + k }, h('h3', null, h('i', { class: 'd s-' + k }), k, h('small', null, TYPES[k].tag), h('span', { class: 'gn', id: 'gn-' + k })), h('p', { class: 'gdef' }, TYPES[k].def), h('div', { class: 'cards', id: 'cards-' + k })))),
     list.length ? h('div', { class: 'row end' }, h('button', { class: 'link', onclick: () => { for (const L of [p.ideas[sel.key], sel.okey && p.ideas[sel.okey]]) { if (!Array.isArray(L)) continue; const keep = L.filter(i => i.added); p.igone = [...(p.igone || []), ...L.filter(i => !i.added).map(i => i.id)].slice(-3000); L.splice(0, L.length, ...keep); } saveLocal(); renderIdeas(); renderSentences(); } }, 'Clear the ideas I did not add')) : null,
@@ -2504,7 +2505,7 @@ async function openBackup(file) {
     const p = soundProject(src), ids = new Map(), boxes = p.custom; Object.assign(p, { id: uid('p'), name: p.name + ' (from backup)', updated: Date.now(), syncedAt: 0 }); delete p.custom; delete p.backupAt;   /* custom: the project's own Customize Claude boxes travel in the file and are kept by custom.js, not in the project */ delete p.dAt; delete p.thin; p.sinceBackup = 0;
     p.gd = null;   // the copy never writes into the original's Google file. It gets one of its own when it is connected (sheet-link.js)
     p.rows = p.rows.map((r, i) => { const id = uid('r') + i; ids.set(r.id, id); return Object.assign({}, r, { id, c: Math.floor(i / 40) }); }); for (const L of Object.values(p.ideas)) for (const i of L) if (i.added) i.added = ids.get(i.added) || null; p.nchunk = Math.max(1, Math.ceil(p.rows.length / 40)); p.gone = [];
-    S.projects[p.id] = p; S.order = [...S.order.filter(x => x !== 'example'), p.id, 'example']; const cb = window.__custom ? window.__custom.adopted(p.id, boxes) : false; enterProject(p.id); saveLocal(); markAll(p.id); renderAll(); const np = (p.gp || []).length; toast('Backup opened as a new project with ' + p.rows.length + ' rows.' + (cb ? ' Its own Customize Claude boxes came along.' : '') + (np ? ' A backup file holds the list of grader pictures, not the picture files: the ' + np + ' listed here show only where the files are still kept.' : ''));
+    S.projects[p.id] = p; S.order = [...S.order.filter(x => x !== 'example'), p.id, 'example']; const cb = window.__custom ? window.__custom.adopted(p.id, boxes) : false; enterProject(p.id); saveLocal(); markAll(p.id); renderAll(); const np = (p.gp || []).length; toast('Backup opened as a new project with ' + p.rows.length + ' rows.' + (cb ? AIN(' Its own Customize the AI boxes came along.') : '') + (np ? ' A backup file holds the list of grader pictures, not the picture files: the ' + np + ' listed here show only where the files are still kept.' : ''));
   } catch (e) { toast('That file could not be opened: ' + ((e && e.message) || e)); }
 }
 
@@ -2516,10 +2517,10 @@ function renderRules() {
       h('div', { class: 'gcards' }, Object.entries(TYPES).map(([k, t]) => h('div', { class: 'gcard t-' + k }, h('div', { class: 'gname' }, h('i', { class: 'd s-' + k }), k, h('small', null, t.tag)), h('p', null, t.def), h('p', { class: 'eg' }, h('b', null, 'Example. '), t.eg)))),
       h('p', { class: 'hint' }, h('b', null, 'Negative rows '), 'are a twist on any type. They describe one small failure as being present and carry minus points, which takes back credit a grader gave to half-done work.')),
     h('div', { class: 'grid2' },
-      h('section', { class: 'card' }, h('h2', null, 'House rules'), h('p', { class: 'hint' }, 'Claude follows these every time it writes a row. Guidance changed? Edit the list and the next ask uses the new version. Each project keeps its own copy. A new project starts with the baseline rules, never with another project\u2019s edits.'),
+      h('section', { class: 'card' }, h('h2', null, 'House rules'), h('p', { class: 'hint' }, AIN('The AI follows these every time it writes a row. Guidance changed? Edit the list and the next ask uses the new version. Each project keeps its own copy. A new project starts with the baseline rules, never with another project\u2019s edits.')),
         h('textarea', { id: 'rulesBox', class: 'big tall', 'aria-label': 'House rules', disabled: ex, oninput: e => { p.rules = e.target.value; touch('main', p); } }, p.rules),
         h('div', { class: 'row' }, h('button', { class: 'btn ghost', disabled: ex, onclick: async () => { if (await askConfirm('Put the starting rules back? Your edits to this list will be replaced.', 'Put them back')) { p.rules = DEFAULT_RULES; touch('main'); renderRules(); } } }, 'Put the starting rules back'))),
-      h('section', { class: 'card' }, h('h2', null, 'Rows in your own voice'), h('p', { class: 'hint' }, 'Optional. Paste 5 to 15 rows you wrote and liked. Claude copies their length, rhythm and word choice, on top of the house rules. Leave it empty to use the house rules alone.'),
+      h('section', { class: 'card' }, h('h2', null, 'Rows in your own voice'), h('p', { class: 'hint' }, AIN('Optional. Paste 5 to 15 rows you wrote and liked. The AI copies their length, rhythm and word choice, on top of the house rules. Leave it empty to use the house rules alone.')),
         h('textarea', { id: 'samplesBox', class: 'big tall', 'aria-label': 'Rows in your own voice', placeholder: 'One row per line, for example:\n7 bars appear in the weekend chart, 1 per day.\nSheet 2 lists 14 clinics, each with a tract ID.', disabled: ex, oninput: e => { p.samples = e.target.value; touch('main', p); } }, p.samples))),
     h('section', { class: 'card' }, h('h2', null, 'This project'),
       h('div', { class: 'row' }, h('label', { class: 'lab', for: 'goalIn' }, 'Row goal'), h('input', { class: 'inp narrow', id: 'goalIn', type: 'number', min: 10, max: 5000, step: 10, value: p.goal, disabled: ex, onchange: e => { const v = parseInt(e.target.value, 10); p.goal = Math.max(10, v || 500); if (p.goal !== v) toast('The row goal is at least 10, so it is now ' + fmt(p.goal) + '.'); e.target.value = p.goal; touch('main'); renderTop(); } }),
@@ -2527,20 +2528,20 @@ function renderRules() {
         h('button', { class: 'btn ghost danger', disabled: ex, onclick: async () => { if (await askDelete(p)) deleteProject(p.id); } }, 'Delete project'))),
     h('section', { class: 'card' }, h('h2', null, 'How this page works'),
       h('ol', { class: 'how' },
-        h('li', null, h('b', null, 'Each project is its own container. '), 'Its prompt, files, knowledge, pictures, rubric, library, map, submissions, Lab rounds and chats with Claude stay inside it. Pick a project at the top and every tab shows that project only.'),
+        h('li', null, h('b', null, 'Each project is its own container. '), AIN('Its prompt, files, knowledge, pictures, rubric, library, map, submissions, Lab rounds and chats with the AI stay inside it. Pick a project at the top and every tab shows that project only.')),
         h('li', null, h('b', null, 'It measures your files itself. '), 'Row counts, blanks, repeats, values typed 2 ways, stand-in numbers like -999, date ranges, and whether tables link up. That happens in your browser, and those numbers are facts.'),
-        h('li', null, h('b', null, 'Claude writes the row ideas. '), 'For the sentence you click, the page sends your prompt, the measured facts, the house rules and the rows you already have, and asks for new rows that do not repeat them.'),
-        window.__brain ? h('li', null, h('b', null, 'Claude thinks as hard as it can. '), window.__brain.line()) : null,
-        window.__custom ? h('li', null, h('b', null, 'You can tell Claude how to think. '), 'Customize Claude, at the top of the page, has boxes for the field, the reader, how to reason, what to watch for, what to avoid and the tone. What you fill in goes in front of every request, for every project or for one. ', h('button', { class: 'link', type: 'button', onclick: () => window.__custom.show() }, 'Open Customize Claude')) : null,
+        h('li', null, h('b', null, AIN('The AI writes the row ideas. ')), 'For the sentence you click, the page sends your prompt, the measured facts, the house rules and the rows you already have, and asks for new rows that do not repeat them.'),
+        window.__brain ? h('li', null, h('b', null, 'The AI thinks as hard as it can. '), window.__brain.line()) : null,
+        window.__custom ? h('li', null, h('b', null, AIN('You can tell the AI how to think. ')), AIN('Customize the AI, at the top of the page, has boxes for the field, the reader, how to reason, what to watch for, what to avoid and the tone. What you fill in goes in front of every request, for every project or for one. '), h('button', { class: 'link', type: 'button', onclick: () => window.__custom.show() }, AIN('Open Customize the AI'))) : null,
         h('li', null, h('b', null, 'You decide. '), 'Nothing enters My rubric until you press Add. Every card says why it exists and where a grader would check, so you can judge it quickly.'),
         h('li', null, h('b', null, 'Reference images come from your inputs. '), 'A card can point to a picture you loaded, or show a sketch the page draws from your raw data with a box on the part to check.'),
-        h('li', null, h('b', null, 'Your work is kept. '), 'The prompt, file notes and rows are saved privately under your Claude sign-in, so they follow you from laptop to iPad. The files themselves are never stored.'))));
+        h('li', null, h('b', null, 'Your work is kept. '), 'The prompt, file notes and rows are saved privately under your sign-in, so they follow you from laptop to iPad. The files themselves are never stored.'))));
 }
 /* what goes when a project goes: said in full before anything is deleted */
 async function askDelete(p) {
   await Promise.all([window.__iterate, window.__intake, window.__chat].map(x => x && x.sync ? withTimeout(x.sync(), 8000).catch(() => { }) : null));
   const one = (n, a, b) => n ? n + ' ' + (n === 1 ? a : b) : '', c = window.__project ? window.__project.count(p.id) : { lib: LIB.order.filter(id => LIB.items[id] && LIB.items[id].pid === p.id).length, lab: 0, sub: 0, pics: 0, chat: 0 };
-  const L = [one(p.rows.length, 'rubric row', 'rubric rows'), one(c.lib, 'library rubric', 'library rubrics'), one(c.lab, 'Iteration Lab task', 'Iteration Lab tasks'), one(c.sub, 'expert submission', 'expert submissions'), one(c.pics, 'grader picture', 'grader pictures'), one(c.chat, 'chat', 'chats'), one(window.__custom ? window.__custom.mine(p.id) : 0, 'Customize Claude box of its own', 'Customize Claude boxes of its own')].filter(Boolean);
+  const L = [one(p.rows.length, 'rubric row', 'rubric rows'), one(c.lib, 'library rubric', 'library rubrics'), one(c.lab, 'Iteration Lab task', 'Iteration Lab tasks'), one(c.sub, 'expert submission', 'expert submissions'), one(c.pics, 'grader picture', 'grader pictures'), one(c.chat, 'chat', 'chats'), one(window.__custom ? window.__custom.mine(p.id) : 0, AIN('Customize the AI box of its own'), AIN('Customize the AI boxes of its own'))].filter(Boolean);
   return askConfirm('Delete the whole project "' + p.name + '"? Its prompt, file notes and knowledge go' + (L.length ? ', with ' + L.join(', ') : '') + ', on every device. This cannot be undone. Your other projects are not touched.', 'Delete project');
 }
 async function deleteProject(pid) {
@@ -2572,32 +2573,32 @@ async function exportSource() {
 const CLAUDE_MSG = 'Please publish the attached file as an artifact exactly as it is. Don\'t rewrite or shorten it. Then give the page these capabilities: sample (with images), db, user, downloads, assets.';
 function renderSetup() {
   const root = $('#tab-setup'); const li = (...k) => h('li', null, ...k);
-  const stat = !CAP.sampleKnown ? ['wait', 'Checking how this copy is set up\u2026'] : isManual() ? ['b', 'This copy is in copy-and-paste mode. It works right now with ChatGPT or any other AI chat (Route B). For the automatic version, follow Route A.'] : ['a', 'This copy has Claude built in, so you are all set. Head to the Load tab.'];
+  const stat = !CAP.sampleKnown ? ['wait', 'Checking how this copy is set up\u2026'] : isManual() ? ['b', 'This copy is in copy-and-paste mode. It works right now with any AI chat (Route B). For the automatic version, follow Route A.'] : ['a', 'This copy has AI built in, so you are all set. Head to the Load tab.'];
   setKids(root,
     h('section', { class: 'card' }, h('h2', null, 'Set up Rubric Garden'),
-      h('p', { class: 'hint' }, 'Rubric Garden helps you draft big rubrics. You load a task prompt and its input files, click a sentence, and get row ideas sorted into Explicit, Implicit and Taste. There are 2 ways to run it. Pick the one that matches the AI you use.'),
+      h('p', { class: 'hint' }, AIN('Rubric Garden helps you draft big rubrics. You load a task prompt and its input files, click a sentence, and get row ideas sorted into Explicit, Implicit and Taste. There are 2 ways to run it. Pick the one that matches the AI you use.')),
       h('div', { class: 'setstat s-' + stat[0] }, h('i', { class: 'sdot' }), stat[1]),
-      h('div', { class: 'row' }, h('button', { class: 'btn sm ghost', onclick: exportSource }, 'Download this page as a zip'), h('span', { class: 'hint in' }, 'An exact copy of the page and all of its companion code files, for keeping outside Claude. Pictures and videos are not in it. It can hold project material that came with this copy, so check before you pass it on.'))),
+      h('div', { class: 'row' }, h('button', { class: 'btn sm ghost', onclick: exportSource }, 'Download this page as a zip'), h('span', { class: 'hint in' }, 'An exact copy of the page and all of its companion code files, for keeping elsewhere. Pictures and videos are not in it. It can hold project material that came with this copy, so check before you pass it on.'))),
     h('div', { class: 'grid2' },
-      h('section', { class: 'card route ra' }, h('h2', null, h('span', { class: 'step' }, 'A'), 'With Claude'),
-        h('p', { class: 'rtag' }, 'Automatic. Click a sentence and the ideas appear. Your work is saved under your Claude sign-in and follows you between devices.'),
+      h('section', { class: 'card route ra' }, h('h2', null, h('span', { class: 'step' }, 'A'), 'With AI built in'),
+        h('p', { class: 'rtag' }, 'Automatic. Click a sentence and the ideas appear. Your work is saved under your sign-in and follows you between devices.'),
         h('ol', { class: 'how' },
-          li('Open a new chat in Claude, on the web or in the desktop app.'),
+          li('Open a new chat in Claude, on the web or in the desktop app. This route works only there, because the chat has to publish the page.'),
           li('Attach this file, ', h('b', null, 'rubric-garden.html'), '.'),
-          li('Send this message with it:', h('blockquote', { class: 'msg' }, CLAUDE_MSG), h('button', { class: 'btn sm', onclick: () => copyText(CLAUDE_MSG, 'Message copied. Paste it into your Claude chat.') }, 'Copy this message')),
-          li('Open the page Claude publishes. Click ', h('b', null, 'New project'), ' and name it after your task.'),
+          li('Send this message with it:', h('blockquote', { class: 'msg' }, CLAUDE_MSG), h('button', { class: 'btn sm', onclick: () => copyText(CLAUDE_MSG, 'Message copied. Paste it into that chat.') }, 'Copy this message')),
+          li('Open the page it publishes. Click ', h('b', null, 'New project'), ' and name it after your task.'),
           li(h('b', null, 'Load'), ' tab: paste the task prompt in box A, then add the input files in box B.'),
           li(h('b', null, 'Draft'), ' tab: click any sentence. Choose Allow the first time it asks.'),
           li('Press ', h('b', null, 'Add to my rubric'), ' on the ideas you like. The My rubric tab keeps the list.')),
-        h('div', { class: 'tip' }, h('b', null, 'If the page still says "Claude is not built into this copy": '), 'the second half of the message did not take. Send Claude this again: "Give the page these capabilities: sample (with images), db, user, downloads, assets."')),
-      h('section', { class: 'card route rb' }, h('h2', null, h('span', { class: 'step' }, 'B'), 'With ChatGPT or any other AI chat'),
-        h('p', { class: 'rtag' }, 'Copy and paste. The page runs in your browser and your AI chat writes the ideas.'),
+        h('div', { class: 'tip' }, h('b', null, 'If the page still says "AI is not built into this copy": '), 'the second half of the message did not take. Send this in the same chat: "Give the page these capabilities: sample (with images), db, user, downloads, assets."')),
+      h('section', { class: 'card route rb' }, h('h2', null, h('span', { class: 'step' }, 'B'), AIN('With your AI chat')),
+        h('p', { class: 'rtag' }, AIN('Copy and paste. The page runs in your browser and your AI chat writes the ideas.')), isManual() ? window.__ai.pick('aiPickSetup') : null,
         h('ol', { class: 'how' },
           li('Save ', h('b', null, 'rubric-garden.html'), ' to your computer and double-click it. It opens in your browser. Stay online.'),
           li('Click ', h('b', null, 'New project'), ' and name it after your task.'),
           li(h('b', null, 'Load'), ' tab: paste the task prompt in box A, then add the input files in box B.'),
           li(h('b', null, 'Draft'), ' tab: click any sentence, then press ', h('b', null, 'Copy the request'), '.'),
-          li('Paste it into ChatGPT and send it. The request is long, because it carries the prompt and a summary of the files.'),
+          li(AIN('Paste it into your AI chat and send it. The request is long, because it carries the prompt and a summary of the files.')),
           li('Copy the whole answer. Paste it into the box on the Draft tab and press ', h('b', null, 'Make cards'), '.'),
           li('Press ', h('b', null, 'Add to my rubric'), ' on the ideas you like. The My rubric tab keeps the list.')),
         h('div', { class: 'tip' }, h('b', null, 'Keep a backup. '), 'On this route your work is saved in this browser on this computer only. Press Download backup on the My rubric tab now and then.'))),
@@ -2605,9 +2606,9 @@ function renderSetup() {
       h('ul', { class: 'how' },
         li(h('b', null, 'Load only what the model receives. '), 'Leave answer keys and generator files out. The page treats every file as something the model can see.'),
         li(h('b', null, 'Big bundles. '), 'Use Choose a folder. Tables, documents, maps and pictures are all read. A very large zip gets skipped with a note.'),
-        li(h('b', null, 'Your files stay on your computer. '), 'What goes to the AI is text: the prompt plus a summary of each file (column names, counts, a few sample rows, document text).'),
+        li(h('b', null, 'Your files stay on your computer. '), AIN('What goes to the AI is text: the prompt plus a summary of each file (column names, counts, a few sample rows, document text).')),
         li(h('b', null, 'Project rules. '), 'Check them before sending task material to an AI chat your project has not cleared.'),
-        li(h('b', null, 'House rules tab. '), 'That list is what the AI follows when it writes a row. Edit it when your guidance changes.'),
+        li(h('b', null, 'House rules tab. '), AIN('That list is what the AI follows when it writes a row. Edit it when your guidance changes.')),
         li(h('b', null, 'Try the example first. '), 'The made-up dog park project shows every feature without loading anything.'))));
 }
 
@@ -2869,12 +2870,12 @@ let libLate = 0;
 function libPaint(R, rows, done) {
   if (!libTyping() || LIB.cur !== R.id || LIB.view !== 'edit') { renderLibrary(); return; }
   for (const r of rows) { const tr = document.querySelector('#tab-library tr[data-id="' + CSS.escape(r.id) + '"]'); if (!tr) continue; const t = tr.querySelector('.tin'), q = tr.querySelector('.ptin'); if (t && t !== document.activeElement) t.value = r.type || ''; if (q && q !== document.activeElement) q.value = r.pts == null ? '' : r.pts; }
-  libRefreshHead(R); const b = $('#libBusy'), w = LIB.filling || LIB.scoring; if (b) { if (done || !w) b.remove(); else if (b.lastChild) b.lastChild.textContent = 'Claude is ' + (LIB.filling ? 'filling in types' : w.re ? 'rescoring' : 'filling in scores') + ' (' + w.done + ' of ' + w.total + ')'; }
+  libRefreshHead(R); const b = $('#libBusy'), w = LIB.filling || LIB.scoring; if (b) { if (done || !w) b.remove(); else if (b.lastChild) b.lastChild.textContent = AIN('The AI is ') + (LIB.filling ? 'filling in types' : w.re ? 'rescoring' : 'filling in scores') + ' (' + w.done + ' of ' + w.total + ')'; }
   if (!libLate) { const wait = () => { libLate = setTimeout(() => { if (libTyping()) return wait(); libLate = 0; if (S.tab === 'library') renderLibrary(); }, 400); }; wait(); }
 }
 /* ask Claude to label the rows that have no type; the labels land as edits, so they go through Review changes like any other edit */
 async function libFillTypes(R) {
-  if (!CAP.sample) { toast(CAP.sampleKnown ? noClaudeMsg() : 'Still connecting to Claude. Try again in a few seconds.'); return; }
+  if (!CAP.sample) { toast(CAP.sampleKnown ? noClaudeMsg() : AIN('Still connecting to the AI. Try again in a few seconds.')); return; }
   if (LIB.filling) return; const todo = R.rows.filter(r => !String(r.type || '').trim() && String(r.text || '').trim()); if (!todo.length) { toast('Every row already has a type.'); return; }
   LIB.filling = { done: 0, total: todo.length }; renderLibrary(); const p = P(), NL = String.fromCharCode(10); let filled = 0, err = '';
   try {
@@ -2895,12 +2896,12 @@ async function libFillTypes(R) {
   } catch (e) { err = errCopy(e); }
   LIB.filling = null; libTouch(R); libPaint(R, todo, true);
   if (err) toast(err + (filled ? ' Before that, ' + filled + ' of ' + todo.length + ' types were filled in. Press the button again for the rest.' : ''));
-  else if (!filled) toast('Claude\'s answer held no types the page could use. Nothing was changed. Press the button to try again.');
+  else if (!filled) toast(AIN('The AI\'s answer held no types the page could use. Nothing was changed. Press the button to try again.'));
   else if (filled) toast(filled + ' type' + (filled > 1 ? 's' : '') + ' filled in. They show as edits, so check them under Review changes.');
 }
 /* ask Claude to score the rows that have no score, reading each criterion against the prompt and house rules as it does when it writes row ideas; the scores land as edits, so they go through Review changes */
 async function libFillScores(R) {
-  if (!CAP.sample) { toast(CAP.sampleKnown ? noClaudeMsg() : 'Still connecting to Claude. Try again in a few seconds.'); return; }
+  if (!CAP.sample) { toast(CAP.sampleKnown ? noClaudeMsg() : AIN('Still connecting to the AI. Try again in a few seconds.')); return; }
   const blank = r => r.pts === '' || r.pts == null;
   if (LIB.scoring || LIB.filling) return; const todo = R.rows.filter(r => blank(r) && String(r.text || '').trim()); if (!todo.length) { toast('Every criterion already has a score.'); return; }
   LIB.scoring = { done: 0, total: todo.length }; renderLibrary(); const p = P(), NL = String.fromCharCode(10), mine = p && p.id !== 'example'; let filled = 0, err = '';
@@ -2924,7 +2925,7 @@ async function libFillScores(R) {
   } catch (e) { err = errCopy(e); }
   LIB.scoring = null; libTouch(R); libPaint(R, todo, true);
   if (err) toast(err + (filled ? ' Before that, ' + filled + ' of ' + todo.length + ' scores were filled in. Press the button again for the rest.' : ''));
-  else if (!filled) toast('Claude\'s answer held no scores the page could use. Nothing was changed. Press the button to try again.');
+  else if (!filled) toast(AIN('The AI\'s answer held no scores the page could use. Nothing was changed. Press the button to try again.'));
   else if (filled) toast(filled + ' score' + (filled > 1 ? 's' : '') + ' filled in. They show as edits, so check them under Review changes.');
 }
 /* rescore: Claude scores every criterion again, with or without instructions typed by the author. Changed scores land as edits, so they go through Review changes */
@@ -2932,12 +2933,12 @@ function libRescoreAsk(R) {
   let close; const ta = h('textarea', { id: 'libRsIn', class: 'short', maxlength: 4000, placeholder: 'For example: weigh data accuracy above layout. No criterion above 20. Keep the Taste criteria low.' });
   const run = withIn => { const t = ta.value.trim(); if (withIn && !t) { toast('Type your instructions first.'); ta.focus(); return; } close(); libRescore(R, withIn ? t : ''); };
   close = modal(h('div', null, h('h2', null, 'Rescore this rubric'),
-    h('p', { class: 'hint' }, 'Claude reads every criterion again, reasons about how much each one matters to the task, and gives it a new score. Scores that change show as edits, so you accept or revert each one under Review changes.'),
-    h('label', { class: 'dlab', for: 'libRsIn' }, 'Your instructions for Claude (optional)'), ta,
+    h('p', { class: 'hint' }, AIN('The AI reads every criterion again, reasons about how much each one matters to the task, and gives it a new score. Scores that change show as edits, so you accept or revert each one under Review changes.')),
+    h('label', { class: 'dlab', for: 'libRsIn' }, AIN('Your instructions for the AI (optional)')), ta,
     h('div', { class: 'mrow' }, h('button', { class: 'btn ghost', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn ghost', onclick: () => run(false) }, 'Rescore'), h('button', { class: 'btn', onclick: () => run(true) }, 'Rescore with my instructions'))), {});
 }
 async function libRescore(R, instr) {
-  if (!CAP.sample) { toast(CAP.sampleKnown ? noClaudeMsg() : 'Still connecting to Claude. Try again in a few seconds.'); return; }
+  if (!CAP.sample) { toast(CAP.sampleKnown ? noClaudeMsg() : AIN('Still connecting to the AI. Try again in a few seconds.')); return; }
   if (LIB.scoring || LIB.filling) return; const todo = R.rows.filter(r => String(r.text || '').trim()); if (!todo.length) { toast('There are no criteria to score.'); return; }
   LIB.scoring = { done: 0, total: todo.length, re: true }; renderLibrary(); const p = P(), NL = String.fromCharCode(10), mine = p && p.id !== 'example', STEP = 30; let changed = 0, usable = 0;
   const now = r => r.pts === '' || r.pts == null ? 'none' : r.pts;
@@ -2958,7 +2959,7 @@ async function libRescore(R, instr) {
       for (const a of (Array.isArray(ans) ? ans : [])) { const r = part[(parseInt(a && a.n, 10) || 0) - 1], v = Math.max(-35, Math.min(35, Math.round(parseFloat(a && a.score)))); if (r && isFinite(v) && v !== 0) { usable++; if (String(now(r)) !== String(v)) { r.pts = v; changed++; } } }
       LIB.scoring.done = Math.min(todo.length, i + STEP); libTouch(R); libPaint(R, part);
     }
-    toast(changed ? changed + ' score' + (changed > 1 ? 's' : '') + ' changed. They show as edits, so check them under Review changes.' : usable ? 'Claude kept every score as it was.' : 'Claude\'s answer held no scores the page could use. Nothing was changed. Press the button to try again.');
+    toast(changed ? changed + ' score' + (changed > 1 ? 's' : '') + ' changed. They show as edits, so check them under Review changes.' : usable ? AIN('The AI kept every score as it was.') : AIN('The AI\'s answer held no scores the page could use. Nothing was changed. Press the button to try again.'));
   } catch (e) { toast(errCopy(e) + (changed ? ' Before that, ' + changed + ' score' + (changed > 1 ? 's were' : ' was') + ' changed.' : '')); }
   LIB.scoring = null; libTouch(R); libPaint(R, todo, true);
 }
@@ -3056,7 +3057,7 @@ function libEditView(R, ch) {
         h('span', { class: 'grow' }), R.rows.some(r => !String(r.type || '').trim()) ? h('button', { class: 'btn sm ghost', disabled: !!LIB.filling, onclick: () => libFillTypes(R) }, LIB.filling ? 'Filling in types (' + LIB.filling.done + ' of ' + LIB.filling.total + ')' : 'Fill in ' + R.rows.filter(r => !String(r.type || '').trim()).length + ' missing types') : null, R.rows.some(r => (r.pts === '' || r.pts == null) && String(r.text || '').trim()) ? h('button', { class: 'btn sm ghost', disabled: !!LIB.scoring || !!LIB.filling, onclick: () => libFillScores(R) }, LIB.scoring ? 'Filling in scores (' + LIB.scoring.done + ' of ' + LIB.scoring.total + ')' : '✦ Fill in ' + R.rows.filter(r => (r.pts === '' || r.pts == null) && String(r.text || '').trim()).length + ' missing scores') : null, R.rows.some(r => String(r.text || '').trim()) ? h('button', { class: 'btn sm ghost', disabled: !!LIB.scoring || !!LIB.filling, onclick: () => libRescoreAsk(R) }, LIB.scoring && LIB.scoring.re ? 'Rescoring (' + LIB.scoring.done + ' of ' + LIB.scoring.total + ')' : '✦ Rescore') : null, h('button', { class: 'btn sm', onclick: () => libInsert(R, R.rows.length) }, '+ Add a row'),
         ch.length ? h('button', { class: 'btn sm ghost', onclick: () => { LIB.view = 'review'; renderLibrary(); window.scrollTo(0, 0); } }, 'Review ' + ch.length + ' change' + (ch.length > 1 ? 's' : '')) : null),
       /* a line that says Claude is at work on this rubric, so the progress bar has a place to show beside the buttons */
-      LIB.scoring || LIB.filling ? h('div', { class: 'working', id: 'libBusy' }, h('span', { class: 'spin' }), 'Claude is ' + (LIB.filling ? 'filling in types' : LIB.scoring.re ? 'rescoring' : 'filling in scores') + ' (' + (LIB.filling || LIB.scoring).done + ' of ' + (LIB.filling || LIB.scoring).total + ')') : null,
+      LIB.scoring || LIB.filling ? h('div', { class: 'working', id: 'libBusy' }, h('span', { class: 'spin' }), AIN('The AI is ') + (LIB.filling ? 'filling in types' : LIB.scoring.re ? 'rescoring' : 'filling in scores') + ' (' + (LIB.filling || LIB.scoring).done + ' of ' + (LIB.filling || LIB.scoring).total + ')') : null,
       h('p', { class: 'hint' }, 'Edits save as you type. Rows marked new or edited differ from ' + libBaseLabel(R) + '. Nothing becomes final until you review the edits and finalize.')),
     removed ? h('div', { class: 'tip' }, removed + ' row' + (removed > 1 ? 's were' : ' was') + ' deleted since ' + libBaseLabel(R) + '. ', h('button', { class: 'link', onclick: () => { LIB.view = 'review'; renderLibrary(); } }, 'See them on Review'), ' to bring any back.') : null,
     R.rows.length ? h('div', { class: 'tablewrap' }, h('table', { class: 'rub' }, h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Criterion'), h('th', null, 'Type'), h('th', null, 'Score'), h('th', null, h('span', { class: 'sr' }, 'Actions')))), body), shownN ? null : h('p', { class: 'empty' }, 'No rows match that search.'))
@@ -3266,7 +3267,7 @@ async function inboxCheck() {
     if (!got) return;
     try { localStorage.setItem(LS_KEY + '-inbox', JSON.stringify(seen)); } catch (e) { }
     enterProject(got.id); saveLocal(); renderAll();
-    toast('Claude added a project: ' + got.name + ' (' + got.rows.length + ' rows).');
+    toast('A project was added: ' + got.name + ' (' + got.rows.length + ' rows).');
   } catch (e) { }
 }
 

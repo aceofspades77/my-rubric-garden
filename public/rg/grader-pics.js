@@ -139,8 +139,8 @@ function card() {
   return dropOn(h('section', { class: 'card', id: 'picsCard', 'data-pics': 'card' }, h('h2', null, 'Grader reference pictures', L.length ? h('span', { class: 'stchip st-final' }, say(L)) : null),
     h('p', { class: 'hint' }, 'Pictures and short videos that show the grader what to look for. They belong to this project only, and the model doing the task never sees them. Open one to name it and say what to check.'), news(p),
     h('div', { class: 'refgrid' }, adder(p, !L.length), L.map((m, i) => item(p, m, i))),
-    L.length ? h('div', { class: 'row' }, D && D.msg ? h('span', { class: 'working' }, h('span', { class: 'spin' }), D.msg) : h('button', { class: 'btn sm ghost', disabled: !todo || !CAP.sample || !CAP.images, onclick: () => describe(p.id) }, '✦ Describe them with Claude'),
-      h('span', { class: 'hint in' }, D && D.err ? D.err : todo ? 'Optional. Claude writes down what each one shows, so its row ideas can point the grader to it.' : 'Claude has described them all.')) : null), p);
+    L.length ? h('div', { class: 'row' }, D && D.msg ? h('span', { class: 'working' }, h('span', { class: 'spin' }), D.msg) : h('button', { class: 'btn sm ghost', disabled: !todo || !CAP.sample || !CAP.images, onclick: () => describe(p.id) }, AIN('✦ Describe them with the AI')),
+      h('span', { class: 'hint in' }, D && D.err ? D.err : todo ? AIN('Optional. The AI writes down what each one shows, so its row ideas can point the grader to it.') : 'The AI has described them all.')) : null), p);
 }
 function paint(pid) {   // redraws every strip and card in place, wherever they are, and keeps the strip where it was scrolled to
   if (S.cur !== pid) return;
@@ -157,7 +157,7 @@ function zoom(i) {
     h('div', { class: 'row' }, h('button', { class: 'btn sm ghost', disabled: n < 2, onclick: () => zoom(i - 1) }, '← Previous'), h('button', { class: 'btn sm ghost', disabled: n < 2, onclick: () => zoom(i + 1) }, 'Next →'), h('span', { class: 'tiny' }, (i + 1) + ' of ' + n + ' · ' + m.n + ' · for the grader only')),
     h('div', { class: 'reffields' }, h('label', null, 'Name', h('input', { class: 'inp', type: 'text', maxlength: 120, value: m.t, oninput: e => edit({ t: e.target.value.trim() || nice(m.n) }) })),
       h('label', null, 'What should the grader check with this one?', h('textarea', { class: 'short', maxlength: 2000, placeholder: 'For example: the legend names the units, and the scale matches this picture. Use it for rows 12 to 15.', oninput: e => edit({ c: e.target.value }) }, m.c || ''))),
-    m.d ? h('p', { class: 'refsaw' }, h('b', null, '✦ Claude saw: '), m.d) : null,
+    m.d ? h('p', { class: 'refsaw' }, h('b', null, '✦ The AI saw: '), m.d) : null,
     h('div', { class: 'mrow' }, h('button', { class: 'btn ghost danger', onclick: () => { off(); close(); remove(pid, m.id); } }, 'Remove'), h('span', { class: 'grow' }), h('button', { class: 'btn', onclick: () => { off(); close(); } }, 'Done'))), { wide: true, onClose: off });
 }
 /* a pasted picture goes to the project that is open, when a strip or card is on screen and the paste is not text for a box */
@@ -173,15 +173,15 @@ function text(p) {
   return ['REFERENCE PICTURES THE GRADER IS GIVEN with the rubric. The tested model never sees them. A row may point the grader at one of these by name:', ...L.slice(0, 60).map(m => ' - "' + m.t + '"' + (m.v ? ' (video)' : '') + (m.c ? ' | the author says: ' + clip(m.c, 600) : '') + (m.d ? ' | it shows: ' + clip(m.d, 600) : ''))].join('\n').split('"""').join("'''");
 }
 async function describe(pid) {
-  const D = JOB['d' + pid] = { msg: 'Claude is opening the pictures', err: '' }, todo = list(S.projects[pid]).filter(m => !m.d).slice(0, 24), per = Math.max(1, Math.min(CAP.images.maxCount || 4, 4)); paint(pid); let n = 0;
+  const D = JOB['d' + pid] = { msg: AIN('The AI is opening the pictures'), err: '' }, todo = list(S.projects[pid]).filter(m => !m.d).slice(0, 24), per = Math.max(1, Math.min(CAP.images.maxCount || 4, 4)); paint(pid); let n = 0;
   try {
     for (let i = 0; i < todo.length; i += per) {
       const g = []; for (const m of todo.slice(i, i + per)) { const u = await urlOf(m, !!m.v); if (!u) continue; const o = await openPic(await (await fetch(u)).blob()); if (o) { g.push([m, await draw(o.im, o.w, o.h, 1400, 'image/jpeg')]); o.done(); } } if (!g.length) continue;
-      D.msg = 'Claude is looking at ' + (i + 1) + ' to ' + (i + g.length) + ' of ' + todo.length; paint(pid);
+      D.msg = AIN('The AI is looking at ') + (i + 1) + ' to ' + (i + g.length) + ' of ' + todo.length; paint(pid);
       const a = await CAP.sample.json('These ' + g.length + ' pictures are reference pictures that a grader is given, to help grade a model’s output for a task. In order they are: ' + g.map(([m]) => '"' + m.t + '"' + (m.v ? ' (one still frame of this video)' : '')).join(', ') + '. For each, describe exactly what it shows: titles, axis labels and units, legends, colour scales, layout, what is drawn or plotted. Reply with only a JSON array, one object per picture in order: {"shows":"<max 60 words>"}', { images: g.map(x => x[1]), cache: false, pid });
       const q = S.projects[pid]; if (!q) return; (Array.isArray(a) ? a : []).forEach((x, k) => { const m = g[k] && own(q).find(y => y.id === g[k][0].id); if (m && x && x.shows) { m.d = String(x.shows).trim(); m.u = Date.now(); n++; } }); touch('kb', q);
     }
-    if (!n) D.err = 'Claude sent back nothing to keep. Try again.';
+    if (!n) D.err = AIN('The AI sent back nothing to keep. Try again.');
   } catch (e) { D.err = errCopy(e); }
   D.msg = ''; paint(pid);
 }

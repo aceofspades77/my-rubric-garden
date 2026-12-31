@@ -185,9 +185,9 @@ function openChat(id, mid) { const st = store(S.cur); if (!st.chats[id]) return;
 function items(p, pid) {
   const st = store(pid), out = [], add = (kind, where, text, go, x) => { text = String(text == null ? '' : text).trim(); if (text) out.push(Object.assign({ kind, where, text, go }, x)); };
   const lines = (s, max) => String(s || '').split(/\n+/).map(x => x.trim()).filter(x => x.length > 2).slice(0, max), to = (tab, sel) => () => { setTab(tab); if (sel) focusLater(sel); };
-  for (const c of Object.values(st.chats)) for (const m of c.msgs) add('Chat', (c.title || 'New chat') + (m.who === 'me' ? ', you' : ', Claude'), m.t, () => openChat(c.id, m.id), { chat: c.id });
+  for (const c of Object.values(st.chats)) for (const m of c.msgs) add('Chat', (c.title || 'New chat') + (m.who === 'me' ? ', you' : ', ' + (m.ai || 'AI')), m.t, () => openChat(c.id, m.id), { chat: c.id });
   for (const s of window.__project ? window.__project.kbOf(p) : []) add('Knowledge', s.t, s.x, to('home', '#kb-' + s.id));
-  add('Instructions', 'for Claude in this project', p.inst, () => { UI.inst = true; store(pid).cur = null; setTab('chat'); focusLater('#chRules'); });
+  add('Instructions', AIN('for the AI in this project'), p.inst, () => { UI.inst = true; store(pid).cur = null; setTab('chat'); focusLater('#chRules'); });
   for (const src of sourcesOf(p)) sentsOf(src).forEach((s, i) => add(src.id === 'prompt' ? 'Prompt' : 'Document', (src.id === 'prompt' ? '' : src.name + ', ') + 'sentence ' + (i + 1), s.text, () => { S.src = src.id; S.sel = { src: src.id, a: i, b: i }; setTab('draft'); }));
   for (const d of p.digest) { add('Input file', d.name, d.name + '. ' + (d.facts || '') + (d.pic ? ' ' + d.pic : ''), to('load')); for (const q of d.quirks || []) add('Input file', d.name + ', measured', q, to('load')); if (d.kind !== 'doc') for (const l of lines(d.text, 200)) add('Input file', d.name, l, to('load')); }
   for (const l of lines(descOf(p), 200)) add('File notes', 'your description of the files', l, to('load', '#filesDesc'));
@@ -277,16 +277,16 @@ function compose(p, pid, chat, budget, talk, who) {
   return { turns: [{ role: 'user', content: lead }, ...kept], found: found.map(f => ({ k: f.kind, w: clip(f.where, 80) })) };
 }
 /* the whole request stays under the size Claude accepts: the project is shortened first, never the instructions or the newest message */
-function build(p, pid, chat, who = 'You are Claude') { let budget = LEAD_MAX, talk = TALK_MAX, out; for (let i = 0; i < 8; i++) { out = compose(p, pid, chat, budget, talk, who); if (new Blob(out.turns.map(t => t.content)).size <= BYTES_MAX - (window.__custom ? window.__custom.bytesOf(p) : 0)) break;   /* less by the room the Customize Claude boxes need: they go in front on the way out (custom.js) */ budget = Math.floor(budget * 0.75); talk = Math.floor(talk * 0.75); } return out; }
+function build(p, pid, chat, who = 'You are an assistant') { let budget = LEAD_MAX, talk = TALK_MAX, out; for (let i = 0; i < 8; i++) { out = compose(p, pid, chat, budget, talk, who); if (new Blob(out.turns.map(t => t.content)).size <= BYTES_MAX - (window.__custom ? window.__custom.bytesOf(p) : 0)) break;   /* less by the room the Customize Claude boxes need: they go in front on the way out (custom.js) */ budget = Math.floor(budget * 0.75); talk = Math.floor(talk * 0.75); } return out; }
 function requestText(pid, chat) { const b = build(S.projects[pid], pid, chat, 'You are an assistant'); const text = b.turns[0].content + '\n\n' + b.turns.slice(1).map(t => (t.role === 'user' ? 'THE PERSON: ' : 'YOU: ') + t.content).join('\n\n') + '\n\nWrite your answer to the person\'s newest message.'; return window.__custom ? window.__custom.wrap(text, S.projects[pid]) : text; }
 
 /* ============ talking ============ */
 const titleOf = t => clip(String(t).replace(/\s+/g, ' ').trim(), 60) || 'New chat';
-const SAY = { not_granted: 'Claude was not allowed for this page, so it cannot answer here. Reload the page, press Ask again, and choose Allow when asked.', refused: 'Claude declined this message. Change what it asks, then send it again.', rate_limited: 'Claude is busy, or your usage limit was reached. Wait a little, then press Ask again.', empty_completion: 'Claude sent back nothing. Ask again, or ask for less at a time.', prompt_too_large: 'This project and this conversation together are too long to send. Start a new chat, or remove a few large files on the Load tab.', upstream_error: 'The connection dropped part way. Press Ask again.' };
+const SAY = { get not_granted() { return AIN('The AI was not allowed for this page, so it cannot answer here. Reload the page, press Ask again, and choose Allow when asked.'); }, get refused() { return AIN('The AI declined this message. Change what it asks, then send it again.'); }, get rate_limited() { return AIN('The AI is busy, or your usage limit was reached. Wait a little, then press Ask again.'); }, get empty_completion() { return AIN('The AI sent back nothing. Ask again, or ask for less at a time.'); }, prompt_too_large: 'This project and this conversation together are too long to send. Start a new chat, or remove a few large files on the Load tab.', upstream_error: 'The connection dropped part way. Press Ask again.' };
 function say(pid, c, text) { c.msgs.push({ id: uid('m'), who: 'me', t: text, at: Date.now() }); if (!c.title) c.title = titleOf(text); delete ERRS[c.id]; keep(pid, c); if (shown(pid)) { render(); bottom(); } if (!isManual()) answer(pid, c); }
 async function answer(pid, c) {
   const p = S.projects[pid], st = store(pid); if (!p || RUN[c.id] || !CAP.sample) return; const last = c.msgs[c.msgs.length - 1]; if (!last || last.who !== 'me') return;
-  const ctl = new AbortController(), run = RUN[c.id] = { ctl, pid, text: '' }, reply = { id: uid('m'), who: 'claude', t: '', at: 0 }; delete ERRS[c.id]; if (shown(pid)) { render(); bottom(); }
+  const ctl = new AbortController(), run = RUN[c.id] = { ctl, pid, text: '' }, reply = Object.assign({ id: uid('m'), who: 'claude', t: '', at: 0 }, window.__ai.name() ? { ai: window.__ai.name() } : null); delete ERRS[c.id]; if (shown(pid)) { render(); bottom(); }
   try {
     const req = build(p, pid, c); if (req.found.length) reply.found = req.found;
     const res = await CAP.sample(req.turns, { cache: false, signal: ctl.signal, onText: ({ text }) => { run.text = text; paintLive(c.id); } });
@@ -373,28 +373,28 @@ function paintList() { const el = $('#chList'), p = P(); if (!el || p.id === 'ex
 /* what Claude can see in this project, as counts */
 function sees(p, st) {
   const c = window.__project ? window.__project.count(p.id) : {}, kb = window.__project ? window.__project.kbOf(p) : [], kf = kb.filter(s => (s.x || '').trim()).length, ns = sentsOf(sourcesOf(p)[0]).length, nc = Object.keys(st.chats).length;
-  return [['Prompt', ns ? one(ns, 'sentence', 'sentences') : 'empty', ns > 0, 'load'], ['Input files', p.digest.length ? String(p.digest.length) : descOf(p) ? 'described' : window.__later && window.__later.on(p) ? 'coming later' : 'none', p.digest.length > 0 || !!descOf(p) || !!(window.__later && window.__later.on(p)), 'load'], ['Knowledge', kf + ' of ' + kb.length, kf > 0, 'home'], ['My rubric', one(p.rows.length, 'row', 'rows'), p.rows.length > 0, 'rubric'], ['House rules', 'yes', true, 'rules'], ...(window.__custom ? [['Customize Claude', window.__custom.used(p) ? one(window.__custom.used(p), 'box', 'boxes') : 'empty', window.__custom.used(p) > 0, '@custom']] : []),
+  return [['Prompt', ns ? one(ns, 'sentence', 'sentences') : 'empty', ns > 0, 'load'], ['Input files', p.digest.length ? String(p.digest.length) : descOf(p) ? 'described' : window.__later && window.__later.on(p) ? 'coming later' : 'none', p.digest.length > 0 || !!descOf(p) || !!(window.__later && window.__later.on(p)), 'load'], ['Knowledge', kf + ' of ' + kb.length, kf > 0, 'home'], ['My rubric', one(p.rows.length, 'row', 'rows'), p.rows.length > 0, 'rubric'], ['House rules', 'yes', true, 'rules'], ...(window.__custom ? [[AIN('Customize the AI'), window.__custom.used(p) ? one(window.__custom.used(p), 'box', 'boxes') : 'empty', window.__custom.used(p) > 0, '@custom']] : []),
     ['Grader pictures', String(c.pics || 0), c.pics > 0, 'home'], ['Rubric library', String(c.lib || 0), c.lib > 0, 'library'], ['Iteration Lab', String(c.lab || 0), c.lab > 0, 'iterate'], ['Expert submissions', String(c.sub || 0), c.sub > 0, 'intake'], ['Earlier chats', String(nc), nc > 0, '']];
 }
 const chipsEl = (p, st) => h('div', { class: 'chsees' }, sees(p, st).map(([a, b, on, tab]) => h(tab ? 'button' : 'span', { class: 'chchip' + (on ? ' has' : ''), type: tab ? 'button' : null, title: tab ? 'Open it' : null, onclick: tab ? () => tab === '@custom' ? window.__custom.show() : setTab(tab) : null }, a + ': ' + b)));
-const wallEl = () => h('p', { class: 'chwall' }, h('b', null, 'Stays out: '), 'your other projects, your other chats with Claude, and the web.');
+const wallEl = () => h('p', { class: 'chwall' }, h('b', null, 'Stays out: '), AIN('your other projects, your other chats with the AI, and the web.'));
 function composer(p, st, chat) {
   const pid = p.id, key = chat ? chat.id : 'new', busy = () => !!(chat && RUN[chat.id]);
   const send = () => {
-    const box = $('#chBox'), text = box.value.trim(); if (!text || busy()) return; if (!CAP.sampleKnown) { toast('Still connecting to Claude. Give it a few seconds and press again.'); return; }
+    const box = $('#chBox'), text = box.value.trim(); if (!text || busy()) return; if (!CAP.sampleKnown) { toast(AIN('Still connecting to the AI. Give it a few seconds and press again.')); return; }
     let c = chat; if (!c) { c = { id: uid('c'), pid, title: titleOf(text), created: Date.now(), updated: Date.now(), from: null, gone: [], msgs: [] }; st.chats[c.id] = c; st.cur = c.id; }
     delete st.drafts[key]; saveDrafts(st); say(pid, c, text); const b = $('#chBox'); if (b) b.focus({ preventScroll: true });
   };
-  const box = h('textarea', { id: 'chBox', rows: 1, maxlength: 20000, placeholder: 'Ask about ' + p.name, 'aria-label': 'Your message to Claude about ' + p.name,
+  const box = h('textarea', { id: 'chBox', rows: 1, maxlength: 20000, placeholder: 'Ask about ' + p.name, 'aria-label': AIN('Your message to the AI about ') + p.name,
     oninput: e => { fit(e.target); if (e.target.value) st.drafts[key] = e.target.value; else delete st.drafts[key]; saveDrafts(st); const b = $('#chSend'); if (b) b.disabled = !e.target.value.trim() || busy(); },
     onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } } }, st.drafts[key] || '');
   return [h('div', { class: 'chcomp' }, box, h('button', { class: 'btn', id: 'chSend', type: 'button', disabled: busy() || !(st.drafts[key] || '').trim(), onclick: send }, 'Send')), h('p', { class: 'chkeys' }, 'Enter sends. Shift + Enter starts a new line.')];
 }
 function startEl(p, st) {
   const L = p.rows.length ? ['Which parts of the prompt have no rubric rows yet?', 'Which of my rows seem to check the same thing?', 'What would a careless model get wrong on this task?'] : p.prompt.trim() ? ['What should I settle before I draft rows for this task?', 'What would a careless model get wrong on this task?', 'Sum up what this project knows so far, and what is missing.'] : ['What do you need from me before we can start on this project?'];
-  return h('section', { class: 'card chmain start', id: 'chMain' }, h('h2', null, 'Chat with Claude about ' + p.name),
-    h('p', { class: 'hint' }, 'Every new chat starts fresh and stays inside this project. Claude reads this project’s prompt, file notes, knowledge and rubric, and can look things up in this project. It sees nothing of your other projects.'),
-    chipsEl(p, st), wallEl(), isManual() ? h('div', { class: 'tip' }, 'Claude is not built into this copy. Your message is kept here, and the answer travels by copy and paste.') : null,
+  return h('section', { class: 'card chmain start', id: 'chMain' }, h('h2', null, AIN('Chat with the AI about ') + p.name),
+    h('p', { class: 'hint' }, AIN('Every new chat starts fresh and stays inside this project. The AI reads this project’s prompt, file notes, knowledge and rubric, and can look things up in this project. It sees nothing of your other projects.')),
+    chipsEl(p, st), wallEl(), isManual() ? h('div', { class: 'tip' }, 'AI is not built into this copy. Your message is kept here, and the answer travels by copy and paste.') : null,
     composer(p, st, null),
     h('div', { class: 'chstart' }, h('span', { class: 'lab' }, 'Or start with'), L.map(t => h('button', { type: 'button', class: 'pill', onclick: () => { const b = $('#chBox'); b.value = t; b.dispatchEvent(new Event('input', { bubbles: true })); b.focus(); } }, t))),
     h('p', { class: 'privacy', id: 'chSave' }), h('span', { id: 'chEnd' }));
@@ -402,7 +402,7 @@ function startEl(p, st) {
 function msgEl(pid, c, m, last) {
   if (m.who === 'me') return h('div', { class: 'chmsg me', 'data-id': m.id }, h('div', { class: 'chbub' }, m.t));
   const note = m.st === 'stopped' ? 'Stopped early.' : m.st === 'error' ? 'Broke off before the end.' : m.st === 'cut' ? 'Cut short. Ask for less at a time.' : '';
-  return h('div', { class: 'chmsg cl', 'data-id': m.id }, h('div', { class: 'chwho' }, m.by === 'paste' ? 'Pasted answer' : 'Claude'), h('div', { class: 'chtext' }, md(m.t)),
+  return h('div', { class: 'chmsg cl', 'data-id': m.id }, h('div', { class: 'chwho' }, m.ai ? m.ai + (m.by === 'paste' ? ', pasted' : '') : m.by === 'paste' ? 'Pasted answer' : 'The AI'), h('div', { class: 'chtext' }, md(m.t)),
     m.found && m.found.length ? h('details', { class: 'chfound' }, h('summary', null, 'Looked up in this project: ' + one(m.found.length, 'piece', 'pieces')), h('ul', null, m.found.map(f => h('li', null, f.k + ': ' + f.w)))) : null,
     h('div', { class: 'chacts' }, note ? h('span', { class: 'chnote' }, note) : null,
       last && (m.st === 'stopped' || m.st === 'error') && !RUN[c.id] && CAP.sample ? h('button', { class: 'link', type: 'button', onclick: () => redo(pid, c, m) }, 'Ask again') : null,
@@ -416,15 +416,15 @@ function chatEl(p, st, c) {
       h('button', { class: 'link', id: 'chDel', type: 'button', onclick: () => removeChat(pid, c) }, 'Delete')),
     h('p', { class: 'hint chhead2' }, 'This chat stays inside ' + p.name + '. ', c.from ? ['It is a branch of “' + (c.from.title || 'a chat') + '”, taken after ' + one(c.from.n, 'message', 'messages') + '. ', src ? h('button', { class: 'link', type: 'button', onclick: () => openChat(src.id) }, 'Open that chat') : 'That chat has since been deleted.'] : null),
     h('div', { id: 'chLog', role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversation' }, c.msgs.map((m, i) => msgEl(pid, c, m, i === c.msgs.length - 1)),
-      run ? h('div', { class: 'chmsg cl', id: 'chLive' }, h('div', { class: 'chwho' }, 'Claude'), h('div', { class: 'chtext', id: 'chLiveText', 'aria-live': 'off' }, run.text ? md(run.text) : null),
+      run ? h('div', { class: 'chmsg cl', id: 'chLive' }, h('div', { class: 'chwho' }, window.__ai.name() || 'The AI'), h('div', { class: 'chtext', id: 'chLiveText', 'aria-live': 'off' }, run.text ? md(run.text) : null),
         h('div', { class: 'working' }, h('span', { class: 'spin' }), h('span', { id: 'chLiveSay' }, run.text ? 'Writing' : 'Thinking. The first words can take up to a minute.'), h('button', { class: 'btn sm ghost', id: 'chStop', type: 'button', onclick: () => run.ctl.abort() }, 'Stop'))) : null),
     waiting ? (isManual() ? h('div', { class: 'manual', id: 'chManual' },
-        h('p', null, h('b', null, 'Claude is not built into this copy, so this chat goes by copy and paste. '), 'That works with ChatGPT, Claude or any other AI chat.'),
-        h('ol', null, h('li', null, 'Press Copy the request. It holds this project and this conversation, and nothing else.'), h('li', null, 'Paste it into your AI chat and send it.'), h('li', null, 'Copy the whole answer, paste it in the box below, and press Use the answer.')),
-        h('div', { class: 'row' }, h('button', { class: 'btn', id: 'chCopy', type: 'button', onclick: () => { const t = requestText(pid, c); copyText(t, 'Request copied (' + fmt(t.length) + ' characters). Paste it into your AI chat and send it.'); } }, 'Copy the request')),
-        h('label', { class: 'sr', for: 'chPaste' }, 'Answer from your AI chat'), h('textarea', { id: 'chPaste', class: 'short', placeholder: 'Paste the answer from your AI chat here' }),
-        h('div', { class: 'row' }, h('button', { class: 'btn', id: 'chUse', type: 'button', onclick: () => { const t = $('#chPaste').value.trim(); if (!t) { toast('Paste the answer from your AI chat into the box first.'); return; } c.msgs.push({ id: uid('m'), who: 'claude', by: 'paste', t, at: Math.max(Date.now(), last.at + 1) }); keep(pid, c); render(); bottom(); } }, 'Use the answer')))
-      : CAP.sampleKnown ? h('div', { class: 'errbox', id: 'chErr', role: 'alert' }, (ERRS[c.id] || 'Claude has not answered this message yet.') + ' ', h('button', { class: 'btn sm', id: 'chRetry', type: 'button', onclick: () => answer(pid, c) }, 'Ask again')) : null) : null,
+        h('p', null, h('b', null, 'AI is not built into this copy, so this chat goes by copy and paste. '), 'That works with any AI chat.'), window.__ai.pick('aiPickChat'),
+        h('ol', null, h('li', null, 'Press Copy the request. It holds this project and this conversation, and nothing else.'), h('li', null, AIN('Paste it into your AI chat and send it.')), h('li', null, 'Copy the whole answer, paste it in the box below, and press Use the answer.')),
+        h('div', { class: 'row' }, h('button', { class: 'btn', id: 'chCopy', type: 'button', onclick: () => { const t = requestText(pid, c); copyText(t, 'Request copied (' + fmt(t.length) + AIN(' characters). Paste it into your AI chat and send it.')); } }, 'Copy the request')),
+        h('label', { class: 'sr', for: 'chPaste' }, AIN('Answer from your AI chat')), h('textarea', { id: 'chPaste', class: 'short', placeholder: AIN('Paste the answer from your AI chat here') }),
+        h('div', { class: 'row' }, h('button', { class: 'btn', id: 'chUse', type: 'button', onclick: () => { const t = $('#chPaste').value.trim(); if (!t) { toast(AIN('Paste the answer from your AI chat into the box first.')); return; } c.msgs.push(Object.assign({ id: uid('m'), who: 'claude', by: 'paste', t, at: Math.max(Date.now(), last.at + 1) }, window.__ai.name() ? { ai: window.__ai.name() } : null)); keep(pid, c); render(); bottom(); } }, 'Use the answer')))
+      : CAP.sampleKnown ? h('div', { class: 'errbox', id: 'chErr', role: 'alert' }, (ERRS[c.id] || AIN('The AI has not answered this message yet.')) + ' ', h('button', { class: 'btn sm', id: 'chRetry', type: 'button', onclick: () => answer(pid, c) }, 'Ask again')) : null) : null,
     !waiting && ERRS[c.id] ? h('div', { class: 'errbox', id: 'chErr', role: 'alert' }, ERRS[c.id] + ' ', last && last.who === 'claude' && last.st === 'error' && !run && CAP.sample ? h('button', { class: 'btn sm', id: 'chRetry', type: 'button', onclick: () => redo(pid, c, last) }, 'Ask again') : null) : null,
     composer(p, st, c), h('p', { class: 'privacy', id: 'chSave' }), h('span', { id: 'chEnd' }));
 }
@@ -437,7 +437,7 @@ function listEls(p, st, chat) {
   }
   const L = sorted(st); if (!L.length) return [h('p', { class: 'empty sm' }, st.loaded ? 'No chats in this project yet.' : 'Opening…')];
   return L.map(c => h('button', { type: 'button', class: 'chitem' + (chat && c.id === chat.id ? ' on' : ''), 'data-id': c.id, 'aria-current': chat && c.id === chat.id ? 'true' : null, onclick: () => openChat(c.id) }, h('b', null, c.title || 'New chat'),
-    h('span', null, when(c.updated) + ' · ' + one(c.msgs.length, 'message', 'messages') + (c.from ? ' · branch' : '') + (RUN[c.id] ? ' · Claude is answering' : ''))));
+    h('span', null, when(c.updated) + ' · ' + one(c.msgs.length, 'message', 'messages') + (c.from ? ' · branch' : '') + (RUN[c.id] ? AIN(' · the AI is answering') : ''))));
 }
 function sideEl(p, st, chat) {
   const n = Object.keys(st.chats).length;
@@ -446,14 +446,14 @@ function sideEl(p, st, chat) {
       h('div', { class: 'chfind' }, h('input', { class: 'inp', id: 'chFind', type: 'search', placeholder: 'Search this project', 'aria-label': 'Search this project only', value: UI.q, oninput: debounce(e => { UI.q = e.target.value; paintList(); }, 220) })),
       h('div', { id: 'chList' }, listEls(p, st, chat))),
     h('details', { class: 'card pjfold', id: 'chInst', open: UI.inst || null, ontoggle: e => { UI.inst = e.target.open; } }, h('summary', null, 'Instructions for this project', (p.inst || '').trim() ? h('span', { class: 'stchip st-final', style: 'margin-left:.5rem' }, 'set') : null),
-      h('p', { class: 'hint' }, 'How Claude should answer in every chat of this project. They apply here and nowhere else. Each project has its own.'),
-      h('label', { class: 'sr', for: 'chRules' }, 'Instructions for Claude in ' + p.name), h('textarea', { id: 'chRules', class: 'short', maxlength: 8000, placeholder: 'For example: Keep answers under 150 words. Name the rubric row you mean. Ask me before you assume anything about the files.', oninput: e => { const now = S.projects[p.id]; if (now) { now.inst = e.target.value; now.instAt = Date.now(); touch('kb', now); } } }, p.inst || '')),
-    h('details', { class: 'card pjfold', id: 'chSees' }, h('summary', null, 'What Claude sees here'), chipsEl(p, st), wallEl(),
-      h('p', { class: 'hint' }, 'Claude keeps nothing between messages. With each one, the page sends this project again, and what it finds by searching this project for your question.')));
+      h('p', { class: 'hint' }, AIN('How the AI should answer in every chat of this project. They apply here and nowhere else. Each project has its own.')),
+      h('label', { class: 'sr', for: 'chRules' }, AIN('Instructions for the AI in ') + p.name), h('textarea', { id: 'chRules', class: 'short', maxlength: 8000, placeholder: 'For example: Keep answers under 150 words. Name the rubric row you mean. Ask me before you assume anything about the files.', oninput: e => { const now = S.projects[p.id]; if (now) { now.inst = e.target.value; now.instAt = Date.now(); touch('kb', now); } } }, p.inst || '')),
+    h('details', { class: 'card pjfold', id: 'chSees' }, h('summary', null, AIN('What the AI sees here')), chipsEl(p, st), wallEl(),
+      h('p', { class: 'hint' }, AIN('The AI keeps nothing between messages. With each one, the page sends this project again, and what it finds by searching this project for your question.'))));
 }
 function render() {
   const root = $('#tab-chat'); if (!root) return; const p = P(), pid = p.id;
-  if (pid === 'example') { setKids(root, startCard('A chat with Claude')); return; }
+  if (pid === 'example') { setKids(root, startCard(AIN('A chat with the AI'))); return; }
   const st = store(pid); sync(pid); for (const x of [window.__iterate, window.__intake]) if (x && x.sync) x.sync();   // so their part of this project can be searched
   const a = document.activeElement, hold = a && a.id && root.contains(a) ? { id: a.id, sel: /^(TEXTAREA|INPUT)$/.test(a.tagName) ? [a.selectionStart, a.selectionEnd] : null } : null;
   if (st.cur && !st.chats[st.cur] && st.loaded) st.cur = null; const chat = st.chats[st.cur] || null;

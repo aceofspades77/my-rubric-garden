@@ -205,7 +205,7 @@ function mapWire(cv, tip) {
   cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = at(e); mapZoom(x, y, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
 }
 async function mapAskGaps() {
-  const G = MAP.G, A = mapAt(G); if (!G || A.busy) return; if (!CAP.sample) { toast(CAP.sampleKnown ? noClaudeMsg() : 'Still connecting to Claude. Try again in a few seconds.'); return; }
+  const G = MAP.G, A = mapAt(G); if (!G || A.busy) return; if (!CAP.sample) { toast(CAP.sampleKnown ? noClaudeMsg() : AIN('Still connecting to the AI. Try again in a few seconds.')); return; }
   const NL = String.fromCharCode(10); A.busy = true; A.err = ''; mapPanel();
   try {
     const ans = await CAP.sample.json([
@@ -260,10 +260,10 @@ function mapPanel() {
     nr ? grp('Mix of row types', nr, true, ['Explicit', 'Implicit', 'Taste', 'No type'].filter(t => tc[t] || TYPES[t]).map(t => h('div', { class: 'mbar' }, h('span', null, t), h('span', null, h('i', { style: 'width:' + Math.max(1, 100 * (tc[t] || 0) / nr) + '%;background:' + mapTypeColor(t) })), h('span', null, tc[t] || 0))), h('div', { class: 'mbar' }, h('span', null, 'Negative'), h('span', null, h('i', { style: 'width:' + Math.max(1, 100 * neg / nr) + '%;background:' + MAPC.gap })), h('span', null, neg)), notes.map(x => h('p', { class: 'heads' }, x))) : null,
     G.mode !== 'prompt' && nr ? grp('Groups of rows that read alike', G.clusters.length, false, G.skipped ? h('p', { class: 'empty sm' }, 'This rubric has too many rows to compare them all here.') : G.clusters.length ? list(G.clusters, g => h('button', { class: 'mapi', onclick: () => mapSelect(g.map(n => n.id), g.length + ' rows that read alike') }, h('b', null, g.length), h('span', null, clip(g[0].text, 100))), 40) : h('p', { class: 'empty sm' }, 'No 2 rows share ' + MAP.thr + '% of their words. Lower the slider to cast a wider net.')) : null,
     loose.length ? grp(G.R ? 'Rows that match no sentence' : 'Rows not tied to a sentence', loose.length, false, G.mode === 'both' ? list(loose, r => item(r.node)) : h('p', { class: 'empty sm' }, 'Switch to Prompt + rubric to see them.')) : null,
-    isManual() ? null : h('details', { class: 'mgrp', open: true }, h('summary', null, 'What Claude thinks is missing', ai ? h('span', { class: 'gn' }, ai.list.length) : null),
-      ai ? (ai.list.length ? ai.list.map(g => { const s = findSent(g.sent); return h('div', { class: 'mai' }, mapTypeDot(g.type), h('span', null, g.gap, ' ', h('small', null, g.type), s ? h('button', { class: 'link', onclick: () => mapSelect([s.id]) }, 'show sentence') : null)); }) : h('p', { class: 'empty sm' }, 'Claude found nothing to add.')) : h('p', { class: 'hint' }, 'The lists above are counts. This asks Claude to read the prompt next to the rows and name what no row checks yet. Treat the answer as leads to check.'),
+    isManual() ? null : h('details', { class: 'mgrp', open: true }, h('summary', null, AIN('What the AI thinks is missing'), ai ? h('span', { class: 'gn' }, ai.list.length) : null),
+      ai ? (ai.list.length ? ai.list.map(g => { const s = findSent(g.sent); return h('div', { class: 'mai' }, mapTypeDot(g.type), h('span', null, g.gap, ' ', h('small', null, g.type), s ? h('button', { class: 'link', onclick: () => mapSelect([s.id]) }, 'show sentence') : null)); }) : h('p', { class: 'empty sm' }, AIN('The AI found nothing to add.'))) : h('p', { class: 'hint' }, AIN('The lists above are counts. This asks the AI to read the prompt next to the rows and name what no row checks yet. Treat the answer as leads to check.')),
       mapAt(G).err ? h('div', { class: 'errbox' }, mapAt(G).err) : null,
-      h('div', { class: 'row' }, mapAt(G).busy ? h('span', { class: 'working' }, h('span', { class: 'spin' }), 'Reading the prompt and ' + nr + ' rows') : h('button', { class: 'btn sm', disabled: !G.p.prompt.trim() && !nr, onclick: mapAskGaps }, ai ? 'Ask again' : 'Ask Claude for gaps'))));
+      h('div', { class: 'row' }, mapAt(G).busy ? h('span', { class: 'working' }, h('span', { class: 'spin' }), 'Reading the prompt and ' + nr + ' rows') : h('button', { class: 'btn sm', disabled: !G.p.prompt.trim() && !nr, onclick: mapAskGaps }, ai ? 'Ask again' : AIN('Ask the AI for gaps')))));
 }
 /* the dashboard view: the same prompt and rubric as counts and bars */
 function mapDash(G) {

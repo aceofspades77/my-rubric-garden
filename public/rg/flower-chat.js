@@ -24,7 +24,7 @@ const RULES = ['You answer passing questions in a small side chat. This chat sta
   'Search the web whenever the answer rests on facts that could have changed, on figures, names, dates or anything you are not sure of. Prefer the primary source: the official site, the standard, the paper, the documentation. Check that sources agree, and where they do not, say which one is right and why.',
   'Never guess. If the answer cannot be established, say so and say what would settle it. If the question can be read in 2 ways that change the answer, ask which is meant.'].join('\n');
 const NOWEB = 'You cannot search the web in this view. Where the answer may have changed since you were trained, say so.';
-const ERR = { not_granted: 'Claude was not allowed for this page. Reload the page and choose Allow when asked.', sampling_disabled: 'Claude is not available on this account for pages like this one.', rate_limited: 'Claude is busy or your usage limit was reached. Wait a little, then ask again.', session_expired: 'Your sign-in ran out. Sign in to Claude again, then reload this page.', refused: 'Claude declined this question.', prompt_too_large: 'That is too long to send. Shorten it, or close this chat and start again.' };
+const ERR = { get not_granted() { return AIN('The AI was not allowed for this page. Reload the page and choose Allow when asked.'); }, sampling_disabled: 'AI is not available on this account for pages like this one.', get rate_limited() { return AIN('The AI is busy or your usage limit was reached. Wait a little, then ask again.'); }, session_expired: 'Your sign-in ran out. Sign in again, then reload this page.', get refused() { return AIN('The AI declined this question.'); }, prompt_too_large: 'That is too long to send. Shorten it, or close this chat and start again.' };
 let turns = [], ctl = null, live = '', shown = false, unread = false, draft = '', sample, web = false;
 const link = async () => {
   if (sample) return sample; const s = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('sample').catch(() => null) : null;
@@ -44,7 +44,7 @@ function answer(m) {
 }
 function paint() {
   const log = document.getElementById('fcLog'); if (!log) return; const end = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
-  setKids(log, turns.length ? null : h('p', { class: 'hint' }, 'Ask anything. Claude can look things up online. It does not see your projects, and nothing here reaches your rubrics. Closing with \u00d7 deletes the chat. The flower only hides it.'),
+  setKids(log, turns.length ? null : h('p', { class: 'hint' }, AIN('Ask anything. The AI can look things up online. It does not see your projects, and nothing here reaches your rubrics. Closing with \u00d7 deletes the chat. The flower only hides it.')),
     turns.map(m => m.who === 'me' ? h('div', { class: 'q' }, m.t) : answer(m)),
     ctl ? h('div', { id: 'fcLive' }, live ? h('div', { class: 'chtext' }, read(live)) : h('p', { class: 'hint' }, web ? 'Thinking and looking things up\u2026' : 'Thinking\u2026')) : null);
   const go = document.getElementById('fcSend'); if (go) { go.textContent = ctl ? 'Stop' : 'Ask'; go.disabled = !ctl && !draft.trim(); }
@@ -52,7 +52,7 @@ function paint() {
 }
 function open() {
   if (!box()) document.body.append(h('section', { id: 'fcBox', role: 'dialog', 'aria-label': 'Quick question chat', onkeydown: e => { if (e.key === 'Escape') { e.stopPropagation(); tuck(); } } },
-    h('header', null, h('h2', null, 'Quick questions'), window.__custom ? h('button', { class: 'link', type: 'button', id: 'fcCustom', title: 'Say how Claude should think and write, here and in every project', onclick: () => window.__custom.show() }, 'Customize Claude') : null, h('button', { class: 'icon', type: 'button', id: 'fcClose', 'aria-label': 'Close and delete this chat', title: 'Close and delete this chat', onclick: wipe }, '\u00d7')),
+    h('header', null, h('h2', null, 'Quick questions'), window.__custom ? h('button', { class: 'link', type: 'button', id: 'fcCustom', title: AIN('Say how the AI should think and write, here and in every project'), onclick: () => window.__custom.show() }, AIN('Customize the AI')) : null, h('button', { class: 'icon', type: 'button', id: 'fcClose', 'aria-label': 'Close and delete this chat', title: 'Close and delete this chat', onclick: wipe }, '\u00d7')),
     h('div', { id: 'fcLog' }), h('div', { class: 'sr', id: 'fcSay', role: 'status' }),
     h('form', { onsubmit: e => { e.preventDefault(); ctl ? ctl.abort() : ask(); } }, h('label', { class: 'sr', for: 'fcText' }, 'Your question'),
       h('textarea', { id: 'fcText', rows: 2, placeholder: 'Your question', oninput: e => { draft = e.target.value; paint(); }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!ctl) ask(); } } }), h('button', { class: 'btn', id: 'fcSend', type: 'submit' }, 'Ask'))));
@@ -73,10 +73,10 @@ async function ask() {
     const day = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
     const r = await s([{ role: 'user', content: RULES + '\nToday is ' + day + '.' + (web ? '' : '\n' + NOWEB) + (window.__custom ? window.__custom.side() : '') }, ...list], Object.assign({ model: 'claude-fable-5-2', modelTier: 'complex', effort: 'high', cache: false, signal: me.signal, onText: x => { if (ctl === me) { live = x.text; paint(); } } }, web ? { webSearch: true } : {}));
     if (ctl !== me) return; out.t = r.text; const seen = new Set(); out.src = (Array.isArray(r.sources) ? r.sources : []).filter(x => x && safe(x.url) && !seen.has(x.url) && seen.add(x.url)).slice(0, 12).map(x => ({ url: x.url, title: String(x.title || '') }));
-    out.note = [!web ? 'Answered without looking online: search is not available here.' : '', r.truncated ? 'The answer was cut short.' : ''].filter(Boolean).join(' '); if (!String(r.text || '').trim()) out.err = 'Claude sent back an empty answer. Ask again.';
+    out.note = [!web ? 'Answered without looking online: search is not available here.' : '', r.truncated ? 'The answer was cut short.' : ''].filter(Boolean).join(' '); if (!String(r.text || '').trim()) out.err = AIN('The AI sent back an empty answer. Ask again.');
   } catch (e) {
-    if (ctl !== me) return; const c = e && e.code; out.t = c === 'refused' ? '' : (e && e.text) || ''; if (c === 'cancelled' || me.signal.aborted) out.note = 'Stopped.'; else out.err = c === 'none' ? 'This copy of the page has no Claude built in, so this chat cannot answer.' : c === 'empty_completion' ? 'Claude sent back an empty answer. Ask again.' : ERR[c] || 'The connection dropped. Ask again.';
+    if (ctl !== me) return; const c = e && e.code; out.t = c === 'refused' ? '' : (e && e.text) || ''; if (c === 'cancelled' || me.signal.aborted) out.note = 'Stopped.'; else out.err = c === 'none' ? 'This copy of the page has no AI built in, so this chat cannot answer.' : c === 'empty_completion' ? AIN('The AI sent back an empty answer. Ask again.') : ERR[c] || 'The connection dropped. Ask again.';
   }
-  ctl = null; live = ''; turns.push(out); paint(); const say = document.getElementById('fcSay'); if (say) say.textContent = out.err || 'Claude answered.'; if (!shown) mark(true);
+  ctl = null; live = ''; turns.push(out); paint(); const say = document.getElementById('fcSay'); if (say) say.textContent = out.err || AIN('The AI answered.'); if (!shown) mark(true);
 }
 })();

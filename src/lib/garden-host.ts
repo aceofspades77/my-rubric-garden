@@ -1,17 +1,17 @@
 import { supabase } from "@/integrations/supabase/client";
 
-import type { AnswerEvent, Paid, Question, Source } from "./claude.server";
+import { accountHost, type AccountHost } from "./account-link";
+import { askThe, type PageAnswer, type PageQuestion } from "./ask-client";
 import { CLAUDE_MODEL, OWN_KEY } from "./claude-model";
-import { eventLines } from "./event-lines";
 import { FILES } from "./garden-files";
-import { askGoogle, connectGoogle, type Told } from "./google-link";
+import { bearer, GardenError } from "./garden-error";
 
 /**
  * What the garden page may ask of this app. The page runs in a frame (public/rg) and was written for claude.ai;
  * public/rg/lovable-runtime.js turns these few calls into the services it expects there.
  * Everything here runs as the signed-in owner, and the database's own rules decide what that person may see.
  */
-export interface GardenHost {
+export interface GardenHost extends AccountHost {
   userId: string;
   /** Can Claude be asked directly? */
   claude: boolean;
@@ -40,27 +40,7 @@ export interface GardenHost {
   files(): Promise<{ id: string; size: number; type: string }[]>;
   drop(id: string): Promise<void>;
   signOut(): Promise<void>;
-  /** The person's own Google account. ready: this site has a Google client. email: null while none is connected. */
-  google: {
-    status(): Promise<{ ready: boolean; email: string | null }>;
-    /** Only straight from a click: it opens a window. */
-    connect(signal: AbortSignal): Promise<Told>;
-    disconnect(): Promise<void>;
-    tool(name: string, input: object): Promise<unknown>;
-  };
 }
-export type PageQuestion = Pick<
-  Question,
-  "messages" | "images" | "json" | "search" | "effort" | "pay"
->;
-export interface PageAnswer {
-  text: string;
-  truncated: boolean;
-  model: string;
-  sources: Source[];
-  paid: Paid;
-}
-
 declare global {
   interface Window {
     __garden?: GardenHost;
@@ -69,17 +49,6 @@ declare global {
 
 const EDITOR = "https://lovable.dev/projects/f41b97b7-23d2-401d-ae28-3a215cf64708";
 const PATIENCE = 30_000;
-
-/** A failure with one of the codes the page knows what to do with. */
-class GardenError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-    readonly paid?: Paid,
-  ) {
-    super(message);
-  }
-}
 
 function failure(status: number, message: string, sqlCode = ""): GardenError {
   if (status === 429) return new GardenError("resource_exhausted", message);
@@ -105,12 +74,6 @@ async function done<T>(
   }
   if (reply.error) throw failure(reply.status, reply.error.message, reply.error.code);
   return reply.data as NonNullable<T>;
-}
-
-async function bearer(): Promise<string> {
-  const token = (await supabase.auth.getSession()).data.session?.access_token;
-  if (!token) throw new GardenError("session_expired", "Sign in again.");
-  return `Bearer ${token}`;
 }
 
 /** Shows the storage who is asking when the page puts a picture on screen: an <img> cannot send the sign-in itself. */
@@ -154,50 +117,7 @@ export function createGardenHost(userId: string): GardenHost {
       return res.ok && ((await res.json()) as { ownKey?: boolean }).ownKey === true;
     },
 
-    async ask(q, { signal, onText }) {
-      let res: Response;
-      try {
-        res = await fetch("/api/ask", {
-          method: "POST",
-          headers: { "content-type": "application/json", authorization: await bearer() },
-          body: JSON.stringify(q),
-          signal,
-        });
-      } catch (e) {
-        if (e instanceof GardenError) throw e;
-        throw new GardenError("upstream_error", "There is no connection to the app.");
-      }
-      if (!res.ok || !res.body) {
-        const said = (await res.json().catch(() => null)) as {
-          code?: string;
-          message?: string;
-        } | null;
-        throw new GardenError(
-          said?.code ?? "upstream_error",
-          said?.message ?? `The app answered with ${res.status}.`,
-        );
-      }
-      let text = "";
-      try {
-        for await (const e of eventLines<AnswerEvent>(res.body)) {
-          if (e.t === "text") {
-            text += e.d;
-            onText(e.d);
-          } else if (e.t === "error") throw new GardenError(e.code, e.message, e.paid);
-          else
-            return {
-              text,
-              truncated: e.truncated,
-              model: e.model,
-              sources: e.sources,
-              paid: e.paid,
-            };
-        }
-      } catch (e) {
-        if (e instanceof GardenError) throw e;
-      }
-      throw new GardenError("upstream_error", "The connection dropped part way.");
-    },
+    ask: askThe,
 
     async get(id) {
       const rows = await done((s) =>
@@ -279,13 +199,6 @@ export function createGardenHost(userId: string): GardenHost {
       window.location.assign("/auth");
     },
 
-    google: {
-      status: () => askGoogle({ do: "status" }),
-      connect: connectGoogle,
-      async disconnect() {
-        await askGoogle({ do: "unlink" });
-      },
-      tool: (name, input) => askGoogle({ do: "tool", name, input }),
-    },
+    ...accountHost(),
   };
 }

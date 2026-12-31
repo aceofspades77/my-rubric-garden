@@ -84,7 +84,7 @@
   function mount() {
     if (top) return true; const hd = document.querySelector('header.top'); if (!hd) return false;
     top = document.createElement('div'); top.id = 'cwTop'; top.hidden = true;
-    for (const [k, v] of [['role', 'progressbar'], ['aria-label', 'Claude is working'], ['aria-valuemin', '0'], ['aria-valuemax', '100'], ['aria-valuenow', '0']]) top.setAttribute(k, v);
+    for (const [k, v] of [['role', 'progressbar'], ['aria-label', AIN('The AI is working')], ['aria-valuemin', '0'], ['aria-valuemax', '100'], ['aria-valuenow', '0']]) top.setAttribute(k, v);
     fill = document.createElement('span'); fill.className = 'cwfill'; top.appendChild(fill);
     chip = document.createElement('div'); chip.id = 'cwChip'; chip.hidden = true; chip.setAttribute('aria-hidden', 'true');   /* the bar itself carries the words for a screen reader */
     hd.appendChild(top); hd.appendChild(chip); return true;
@@ -115,7 +115,7 @@
       p = (c.done + f * step) / c.total; tail = ' \u00b7 ' + c.done + ' of ' + c.total + ' done'; slow = false;
     }
     p = Math.max(lastP, Math.min(p, 0.985)); lastP = p;
-    const n = live.size, say = n > 1 ? 'Claude is working on ' + n + ' things' : one && one.streams ? (one.writing ? 'Claude is writing' : 'Claude is thinking') : 'Claude is working';
+    const n = live.size, say = n > 1 ? AIN('The AI is working on ') + n + ' things' : one && one.streams ? (one.writing ? AIN('The AI is writing') : AIN('The AI is thinking')) : AIN('The AI is working');
     let time = mmss(now - jobT0);
     if (!c && n === 1 && one.usual) time += slow ? ', longer than usual' : now - one.t0 <= one.usual ? ' of about ' + mmss(about(one.usual)) : '';
     paint(p, '\u2726 ' + say + ' \u00b7 ' + time + tail, slow, time);
@@ -129,7 +129,7 @@
   function stop(ok) {
     clearInterval(timer); timer = null; clearTimeout(settleT); settleT = null; root.classList.remove('cw-on', 'cw-slow', 'cw-view');
     if (!ok || !top) { hide(); return; }
-    root.classList.add('cw-done'); root.style.setProperty('--cw', '1'); top.setAttribute('aria-valuenow', '100'); top.setAttribute('aria-valuetext', 'Claude is done'); chip.textContent = '\u2726 Claude is done';
+    root.classList.add('cw-done'); root.style.setProperty('--cw', '1'); top.setAttribute('aria-valuenow', '100'); top.setAttribute('aria-valuetext', AIN('The AI is done')); chip.textContent = AIN('\u2726 The AI is done');
     clearTimeout(hideT); hideT = setTimeout(hide, 900);
   }
   /* nothing is out any more. A job in parts asks again within a moment, so wait that moment before calling it over */

@@ -1,6 +1,8 @@
 import { createFileRoute, type ErrorComponentProps } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { supabase } from "@/integrations/supabase/client";
+import { connectAfterSignIn } from "@/lib/account-link";
 import { createGardenHost } from "@/lib/garden-host";
 
 const about = "Load a prompt, draft criteria sentence by sentence, and keep your rubric.";
@@ -16,6 +18,11 @@ export const Route = createFileRoute("/_authenticated/garden")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  // after signing in with Google, the site asks once whether it may work with the person's files
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getSession();
+    if (await connectAfterSignIn(data.session?.user.email)) await new Promise(() => undefined);
+  },
   component: Garden,
   errorComponent: NotOpened,
   notFoundComponent: () => <div className="garden-note">Nothing here.</div>,

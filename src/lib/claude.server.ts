@@ -12,7 +12,8 @@ import {
 } from "@lovable.dev/ai-gateway";
 import { z } from "zod";
 
-import { CLAUDE_MODEL, CREDITS_PER_DOLLAR, OWN_KEY, PRICE } from "./claude-model";
+import { CLAUDE_MODEL, CREDITS_PER_DOLLAR, PRICE } from "./claude-model";
+import type { ClaudePayer } from "./payer.server";
 
 /** One question of the page. */
 export const questionSchema = z.object({
@@ -32,7 +33,7 @@ export const questionSchema = z.object({
   json: z.boolean().default(false),
   search: z.boolean().default(false),
   effort: z.enum(["low", "medium", "high"]).default("high"),
-  /** Who pays. auto: the owner's own Claude API key if there is one, otherwise the Lovable credits. */
+  /** Who pays. auto: the account the person chose. lovable: the owner's credits, for the owner only. */
   pay: z.enum(["auto", "lovable"]).default("auto"),
 });
 export type Question = z.infer<typeof questionSchema>;
@@ -42,9 +43,9 @@ export interface Source {
   title: string;
 }
 
-/** What an answer cost: Lovable credits, or dollars on the owner's Anthropic account. */
+/** What an answer cost: Lovable credits, or dollars on somebody's Anthropic or OpenAI account. */
 export interface Paid {
-  by: "lovable" | "key";
+  by: "lovable" | "key" | "claude" | "openai";
   amount: number;
 }
 
@@ -53,10 +54,6 @@ export type AnswerEvent =
   | { t: "text"; d: string }
   | { t: "end"; model: string; truncated: boolean; sources: Source[]; paid: Paid }
   | { t: "error"; code: string; message: string; paid: Paid };
-
-/** The owner's own Claude API key from Lovable's Secrets. It never leaves the server. */
-const ownKey = () => process.env[OWN_KEY]?.trim() || null;
-export const hasOwnKey = () => ownKey() !== null;
 
 // ---- the parts of Claude's Messages format that are used here ----
 interface Usage {
@@ -85,11 +82,16 @@ const throughLovable: Send = (payload, signal) =>
     { signal },
   );
 
-/** Straight to Anthropic, on the owner's own account. If the model declines, Anthropic lets another Claude model answer. */
-const withOwnKey =
-  (apiKey: string): Send =>
+/** Straight to Anthropic, on the account of whoever pays. If the model declines, Anthropic lets another Claude model answer. */
+const onAccount =
+  (payer: Exclude<ClaudePayer, { by: "lovable" }>): Send =>
   async (payload, signal) => {
-    const client = new Anthropic({ apiKey });
+    const client = new Anthropic(
+      // both are always named: what is left out, the library looks for among the site's own secrets
+      payer.by === "claude"
+        ? { apiKey: null, authToken: payer.token }
+        : { apiKey: payer.key, authToken: null },
+    );
     const params = {
       ...payload,
       stream: true,
@@ -103,13 +105,14 @@ const withOwnKey =
     return stream as unknown as AsyncIterable<ClaudeEvent>;
   };
 
-const JSON_ONLY =
+export const JSON_ONLY =
   "Reply with one JSON value and nothing else: no words before or after it, and no code fence.";
 /** Newest first. A gateway that does not know the newest one gets the older one, and one that offers none answers without. */
 const SEARCH_TOOLS = ["web_search_20260318", "web_search_20250305"];
 
-const text = (v: unknown) => (typeof v === "string" ? v : "");
-const webAddress = (v: unknown) => (typeof v === "string" && /^https?:\/\//i.test(v) ? v : "");
+export const text = (v: unknown) => (typeof v === "string" ? v : "");
+export const webAddress = (v: unknown) =>
+  typeof v === "string" && /^https?:\/\//i.test(v) ? v : "";
 
 function dollars(u: Usage): number {
   return (
@@ -161,12 +164,17 @@ function keep(blocks: Block[], e: ClaudeEvent): void {
 }
 
 /** Asks Claude and hands the answer on while it is being written. */
-export async function* answer(q: Question, signal: AbortSignal): AsyncGenerator<AnswerEvent> {
-  const key = q.pay === "lovable" ? null : ownKey();
-  const send = key ? withOwnKey(key) : throughLovable;
+export async function* answer(
+  q: Question,
+  payer: ClaudePayer,
+  signal: AbortSignal,
+): AsyncGenerator<AnswerEvent> {
+  const send = payer.by === "lovable" ? throughLovable : onAccount(payer);
   let cost = 0;
   const paid = (): Paid =>
-    key ? { by: "key", amount: cost } : { by: "lovable", amount: cost * CREDITS_PER_DOLLAR };
+    payer.by === "lovable"
+      ? { by: "lovable", amount: cost * CREDITS_PER_DOLLAR }
+      : { by: payer.by === "claude" ? "claude" : "key", amount: cost };
   let model = "";
   let container = "";
   const cited = new Map<string, string>();
@@ -258,7 +266,7 @@ export async function* answer(q: Question, signal: AbortSignal): AsyncGenerator<
       return;
     }
   } catch (error) {
-    const { code, message } = explain(error);
+    const { code, message } = (payer.by === "claude" && linkTrouble(error)) || explain(error);
     if (code !== "cancelled") {
       // Never the question or the answer: toJSON leaves out whatever could quote them, and of the others only the kind is kept.
       const what =
@@ -269,20 +277,39 @@ export async function* answer(q: Question, signal: AbortSignal): AsyncGenerator<
             : error instanceof Error
               ? error.name
               : "";
-      console.error("[ask]", key ? "own key" : "Lovable", code, what);
+      console.error("[ask]", payer.by, code, what);
     }
     yield { t: "error", code, message, paid: paid() };
   }
 }
 
 /** A failure with one of the codes the page has words for. */
-class Failure extends Error {
+export class Failure extends Error {
   constructor(
     readonly code: string,
     message: string,
   ) {
     super(message);
   }
+}
+
+/** What only a linked Claude organization can answer: the link has ended, or it cannot pay. */
+function linkTrouble(error: unknown): { code: string; message: string } | null {
+  if (!(error instanceof Anthropic.APIError)) return null;
+  const why = (error as { errorCode?: string | null }).errorCode ?? "";
+  if (
+    error.status === 402 ||
+    error.type === "billing_error" ||
+    why === "user_profile_not_billable" ||
+    why.startsWith("linked_organization_")
+  )
+    return {
+      code: "claude_empty",
+      message: "Your Claude organization has no credit left, or reached its cap for this site.",
+    };
+  if (error.status === 401 || why === "user_profile_billing_not_authorized")
+    return { code: "claude_again", message: "Link your Claude organization again, under More." };
+  return null;
 }
 
 function explain(error: unknown): { code: string; message: string } {

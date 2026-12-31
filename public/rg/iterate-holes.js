@@ -118,7 +118,7 @@ function undoStrip(t) {   // what was just removed from the map, with a way back
 }
 function mapCard(t) {
   if (!t.dmap) return h('section', { class: 'card', id: 'dm-map' }, h('h2', null, 'Data map'), undoStrip(t),
-    h('p', null, 'The data map shows the data you have, one code each. Pick what the model gets. Claude checks the task against it.'),
+    h('p', null, AIN('The data map shows the data you have, one code each. Pick what the model gets. The AI checks the task against it.')),
     h('div', { class: 'row' },
       h('button', { class: 'btn sm ghost', onclick: () => { t.dmap = normMap({ title: 'My data map', kinds: DEFAULT_KINDS, groups: [], items: [] }); U.mapUndo = null; U.tools = true; touch(t); render(); } }, 'Start an empty map'),
       h('label', { class: 'btn sm ghost' }, 'Open a map file (.json)', pickFile('.json,application/json', async f => { t.dmap = normMap(JSON.parse(await f.text())); U.mapUndo = null; touch(t); render(); toast('Data map loaded from ' + f.name + '.'); }))));
@@ -144,7 +144,7 @@ function detailPanel(t) {
     h('p', { style: 'margin:.1rem 0' }, x.detail || 'No detail given.'), h('p', { class: 'hint', style: 'margin:.1rem 0 .5rem' }, 'Kind: ' + k.label + (x.pick ? '. Picked for this task.' : '. Not picked.')),
     h('div', { class: 'row' }, h('button', { class: x.pick ? 'btn sm ghost' : 'btn sm', onclick: () => { x.pick = !x.pick; touch(t); render(); } }, x.pick ? 'Remove the pick' : 'Pick for this task')),
     h('label', { for: 'dm-note', style: 'display:block;margin-top:.5rem;font-weight:600' }, 'Your note on ' + x.code),
-    h('textarea', { id: 'dm-note', class: 'short', placeholder: 'What should Claude know about this one?', oninput: e => { x.note = e.target.value; touch(t); st.textContent = 'Saved'; } }, x.note || ''), st,
+    h('textarea', { id: 'dm-note', class: 'short', placeholder: AIN('What should the AI know about this one?'), oninput: e => { x.note = e.target.value; touch(t); st.textContent = 'Saved'; } }, x.note || ''), st,
     h('p', { style: 'margin:.5rem 0 .2rem;font-weight:600' }, hs.length ? hs.length + (hs.length > 1 ? ' items in the hole list use ' : ' item in the hole list uses ') + x.code : 'No item in the hole list uses ' + x.code + ' yet.'),
     hs.length ? h('ul', { style: 'margin:.1rem 0 .4rem' }, hs.slice(0, 12).map(y => h('li', null, 'H' + y.n + ' · ' + SLAB[y.status] + ' · ' + y.item))) : null,
     hs.length ? h('button', { class: 'btn sm ghost', onclick: () => { U.code = x.code; render(); scrollTo('#hl-list'); focusOn('#hl-list h2'); } }, 'Show only these in the hole list') : null);
@@ -187,7 +187,7 @@ function holesCard(t) {
     body.append(h('tr', { 'data-hole': x.id, class: cl ? 'hl-cl' : '' },
       h('td', { class: 'hl-n' }, 'H' + x.n),
       h('td', null, x.part ? h('span', { class: 'hl-part' }, x.part) : null, h('span', { class: 'hl-it' }, x.item || '(no item text)'),
-        (cl || x.acc || x.basis) ? h('span', { class: 'hl-wh' }, cl ? h('span', { class: 'who cl' }, SPARK + ' Claude') : x.acc ? whoChip('claude') : null, cl && x.basis ? h('span', { class: 'hint in', style: 'font-size:.78rem' }, 'from ' + x.basis) : null) : null),
+        (cl || x.acc || x.basis) ? h('span', { class: 'hl-wh' }, cl ? h('span', { class: 'who cl' }, SPARK + ' AI') : x.acc ? whoChip('claude') : null, cl && x.basis ? h('span', { class: 'hint in', style: 'font-size:.78rem' }, 'from ' + x.basis) : null) : null),
       h('td', null, h('select', { class: 'hl-st hl-' + x.status, 'aria-label': 'Status of H' + x.n, onchange: e => { x.status = e.target.value; mine(x); touch(t); render(); } }, STATUS.map(s => h('option', { value: s, selected: x.status === s }, SLAB[s])))),
       h('td', null, x.found), h('td', null, x.next),
       h('td', null, (x.codes || []).map(cd => h('button', { class: 'hl-chip', title: 'Open ' + cd + ' on the map', onclick: () => { U.open = cd; render(); scrollTo(codeSet(t).has(cd) ? '#dm-detail' : '#dm-map'); focusOn('#dm-detail h3', '#dm-map h2'); } }, cd))),
@@ -202,10 +202,10 @@ function holesCard(t) {
     h('p', { class: 'hint', style: 'margin-top:0' }, 'What a model would need to do this task, and whether you have it.'),
     h('div', { class: 'ttiles' }, tile(c('Have'), SLAB.Have, 'good'), tile(c('Check'), SLAB.Check), tile(c('Missing'), SLAB.Missing, c('Missing') ? 'warn' : ''), tile(c('Decide'), SLAB.Decide), tile(L.length, 'Total')),
     h('p', { class: 'hl-key' }, 'Have: covered. To check: might be covered, open it to be sure. Missing: nothing covers it. To decide: your choice comes first.'),
-    claudeBar('holes', ran ? 'Run Claude again' : 'Run Claude: build the hole list', askHoles, 'Claude reads the prompt, the rubric, the input files and your data map. It adds what is missing, marked ' + SPARK + '. It never changes an item you wrote. It suggests, and you accept or dismiss. This can take a minute or two.'),
+    claudeBar('holes', ran ? AIN('Run the AI again') : AIN('Run the AI: build the hole list'), askHoles, AIN('The AI reads the prompt, the rubric, the input files and your data map. It adds what is missing, marked ') + SPARK + '. It never changes an item you wrote. It suggests, and you accept or dismiss. This can take a minute or two.'),
     ran ? h('p', { class: 'hint hl-last' }, 'Last run ' + when + ': ' + t.holeRun.added + (t.holeRun.added === 1 ? ' item' : ' items') + ' added, ' + t.holeRun.suggested + (t.holeRun.suggested === 1 ? ' change' : ' changes') + ' suggested. ',
       L.some(HF.claude) ? h('button', { class: 'link', onclick: () => { U.filt = 'claude'; U.part = ''; U.code = ''; render(); focusOn('#hl-list .hl-filters .pill.on'); } }, 'Show them') : null) : null,
-    empty ? null : h('div', { class: 'hl-filters' }, pill('all', 'All'), pill('need', 'Needs you'), pill('Missing', SLAB.Missing), pill('Check', SLAB.Check), pill('Decide', SLAB.Decide), pill('Have', SLAB.Have), pill('claude', SPARK + ' Claude’s suggestions'),
+    empty ? null : h('div', { class: 'hl-filters' }, pill('all', 'All'), pill('need', 'Needs you'), pill('Missing', SLAB.Missing), pill('Check', SLAB.Check), pill('Decide', SLAB.Decide), pill('Have', SLAB.Have), pill('claude', SPARK + ' AI suggestions'),
       parts.length > 1 ? h('select', { 'aria-label': 'Part of the project', onchange: e => { U.part = e.target.value; render(); } }, h('option', { value: '' }, 'Every part of the project'), parts.map(p => h('option', { value: p, selected: U.part === p }, p))) : null,
       U.code ? h('span', { class: 'pill on', style: 'cursor:default' }, 'Only items that use ' + U.code) : null, U.code ? h('button', { class: 'link', onclick: () => { U.code = ''; render(); } }, 'Show all codes') : null),
     empty ? null : h('div', { class: 'tablewrap' }, h('table', { class: 'hl-tbl' }, h('thead', null, h('tr', null, ['#', 'Item', 'Status', 'What was found', 'Next step', 'Map codes', 'Your call', ''].map(x => h('th', null, x || h('span', { class: 'sr' }, 'Actions'))))), body)),
@@ -220,10 +220,10 @@ const HCOLS = ['#', 'Part of the project', 'Item the model would need', 'Status'
 const holeTable = t => [HCOLS, ...holes(t).map(x => [x.n, x.part, x.item, x.status, x.found, x.next, x.block, x.call, (x.codes || []).join(', ')])];
 function sugBox(t, x) {
   const s = x.sug;
-  return h('div', { class: 'sug' }, h('div', { class: 'sh' }, SPARK + ' Claude suggests' + (s.status && s.status !== x.status ? ': ' + SLAB[x.status] + ' → ' + SLAB[s.status] : ' a change to H' + x.n)),
+  return h('div', { class: 'sug' }, h('div', { class: 'sh' }, SPARK + AIN(' The AI suggests') + (s.status && s.status !== x.status ? ': ' + SLAB[x.status] + ' → ' + SLAB[s.status] : ' a change to H' + x.n)),
     s.found && s.found !== x.found ? h('div', { class: 'sb' }, 'What was found: ' + s.found) : null, s.next && s.next !== x.next ? h('div', { class: 'sb' }, 'Next step: ' + s.next) : null,
     (s.codes || []).length ? h('div', { class: 'sw' }, 'Map codes: ' + s.codes.join(', ')) : null, s.why ? h('div', { class: 'sw' }, 'Why: ' + s.why) : null,
-    h('div', { class: 'row', style: 'margin-top:.3rem' }, h('button', { class: 'btn sm', onclick: () => { if (s.status) x.status = s.status; if (s.found) x.found = s.found; if (s.next) x.next = s.next; if ((s.codes || []).length) x.codes = s.codes.slice(); if (x.by !== 'claude') x.acc = Date.now(); x.sug = null; x.at = Date.now(); touch(t); render(); toast('H' + x.n + ' updated with Claude’s suggestion.'); } }, 'Accept'),
+    h('div', { class: 'row', style: 'margin-top:.3rem' }, h('button', { class: 'btn sm', onclick: () => { if (s.status) x.status = s.status; if (s.found) x.found = s.found; if (s.next) x.next = s.next; if ((s.codes || []).length) x.codes = s.codes.slice(); if (x.by !== 'claude') x.acc = Date.now(); x.sug = null; x.at = Date.now(); touch(t); render(); toast('H' + x.n + ' updated with the AI’s suggestion.'); } }, 'Accept'),
       h('button', { class: 'btn sm ghost', onclick: () => { x.sug = null; touch(t); render(); } }, 'Dismiss')));
 }
 function editHole(t, x, fresh) {
@@ -231,7 +231,7 @@ function editHole(t, x, fresh) {
   const sel = h('select', { 'aria-label': 'Status' }, STATUS.map(s => h('option', { value: s, selected: x.status === s }, SLAB[s])));
   const back = () => focusOn('tr[data-hole="' + x.id + '"] .hl-acts button', '#hl-list .hl-add');   // the focus goes back to the row's Edit link, or to "Add an item" when a new item was dropped
   let close; const done = () => { close(); render(); back(); };
-  const body = h('div', null, h('h3', null, fresh ? 'New item, H' + x.n : 'Edit H' + x.n), x.by === 'claude' ? h('p', { class: 'hint' }, 'This item came from Claude. Once you save it, it is yours.') : null,
+  const body = h('div', null, h('h3', null, fresh ? 'New item, H' + x.n : 'Edit H' + x.n), x.by === 'claude' ? h('p', { class: 'hint' }, 'This item came from the AI. Once you save it, it is yours.') : null,
     h('div', { class: 'hl-form' }, inp('item', 'Item the model would need'), h('div', { class: 'hl-2' }, inp('part', 'Part of the project'), h('label', null, 'Status', sel), inp('block', 'Block (from the README plan)')), inp('found', 'What was found', true), inp('next', 'Next step', true), inp('codes', 'Map codes, separated by commas')),
     h('div', { class: 'mrow' }, h('button', { class: 'btn ghost', onclick: () => { if (fresh && !x.item) t.holes = holes(t).filter(y => y !== x); touch(t); done(); } }, 'Cancel'),
       h('button', { class: 'btn', onclick: () => { const v = f.item.value.trim(); if (!v) { toast('Add the item first: what would the model need?'); f.item.focus(); return; } Object.assign(x, { item: v, part: f.part.value.trim(), status: sel.value, block: f.block.value.trim(), found: f.found.value.trim(), next: f.next.value.trim(), codes: f.codes.value.split(/[,;\s]+/).map(s => s.trim().toUpperCase()).filter(Boolean) }); mine(x); touch(t); done(); } }, 'Save item')));
@@ -255,7 +255,7 @@ const askHoles = () => run('holes', (t, N) => ['You are helping a benchmark auth
       const nx = mkHole({ n: L.reduce((m, y) => Math.max(m, +y.n || 0), 0) + 1, part: a.part, item, status, found, next, codes: cds, basis: a.basis }, 'claude'); L.push(nx); added++;
     }
     t.holes = L; t.holeRun = { at: Date.now(), added, suggested: sugd };
-    return added || sugd ? 'Claude added ' + added + (added === 1 ? ' item' : ' items') + ' and suggests changes to ' + sugd + '. Nothing you wrote was changed.' : 'Claude found nothing new.';
+    return added || sugd ? AIN('The AI added ') + added + (added === 1 ? ' item' : ' items') + ' and suggests changes to ' + sugd + '. Nothing you wrote was changed.' : AIN('The AI found nothing new.');
   }, { modelTier: 'complex' });
 
 function stepHoles(t) {
@@ -263,7 +263,7 @@ function stepHoles(t) {
   return [h('nav', { class: 'hl-jump', 'aria-label': 'On this step' }, h('span', null, 'On this step:'),
       h('button', { class: 'btn sm ghost', onclick: () => jumpTo('#dm-map h2') }, 'Data map'),
       h('button', { class: 'btn sm ghost', onclick: () => jumpTo('#hl-list h2') }, 'Hole list' + (n ? ' (' + n + ')' : '')),
-      h('button', { class: 'btn sm ghost', onclick: () => jumpTo('#hl-list button.clb', '#hl-list .manual button', '#hl-list .working') }, 'Run Claude')),
+      h('button', { class: 'btn sm ghost', onclick: () => jumpTo('#hl-list button.clb', '#hl-list .manual button', '#hl-list .working') }, AIN('Run the AI'))),
     mapCard(t), holesCard(t),
     h('div', { class: 'row' }, h('span', { class: 'grow' }), h('button', { class: 'btn', onclick: () => go('notes') }, 'Next: row notes'))];
 }
@@ -290,16 +290,16 @@ function progress(t) {   // updates the counters in place, so typing never loses
   if (p) p.textContent = g.text;
   if (b) { b.setAttribute('aria-valuenow', g.k); const i = b.firstChild; if (i) i.style.width = (g.of ? Math.round(g.k / g.of * 100) : 0) + '%'; }
   for (const pl of document.querySelectorAll('#tab-iterate .pill[data-nf]')) pl.textContent = pl.dataset.lab + ' ' + act(t).filter(r => NF[pl.dataset.nf](r, t)).length;
-  const hi = document.querySelector('#rn-claude .hint.in'); if (hi) hi.textContent = n || ((t.notes || {}).all || '').trim() ? NOTE_HINT : NO_NOTE;
+  const hi = document.querySelector('#rn-claude .hint.in'); if (hi) hi.textContent = n || ((t.notes || {}).all || '').trim() ? NOTE_HINT() : NO_NOTE;
   for (const btn of document.querySelectorAll('#tab-iterate nav.tsteps button')) if (/Row notes/.test(btn.textContent)) { const tn = btn.querySelectorAll('.tnum'); let bd = tn.length > 1 ? tn[tn.length - 1] : null; if (!bd && n) { bd = h('span', { class: 'tnum', style: 'background:var(--butter);color:var(--butter-ink)', title: 'Rows with a note' }); btn.append(bd); } if (bd) { bd.textContent = n || ''; bd.hidden = !n; } }
 }
 const resChip = r => h('span', { class: 'hit ' + (r.res ? r.res.hit : 'none') }, r.res ? HITLAB[r.res.hit] + ', ' + r.res.got + ' of ' + r.o.pts + ' pts' : r.o ? 'No result' : 'New row, not graded');
 function rowHead(t, r) { const nt = rowNote(t, r); return h('div', { class: 'rn-head' }, h('b', null, rowNo(t, r)), resChip(r), r.type ? h('span', { class: 'who mute' }, r.type) : null, r.tri ? h('span', { class: r.triBy === 'claude' ? 'who cl' : 'who mute' }, (r.triBy === 'claude' ? SPARK + ' ' : '') + TRI[r.tri]) : null, nt && nt.round != null && nt.round !== t.round ? h('span', { class: 'hint in' }, 'written in round ' + nt.round) : null); }
 function noteBox(t, r, id) {
   const st = h('span', { class: 'rn-state', 'aria-live': 'polite' }); const nt = rowNote(t, r);
-  return [h('label', { class: 'sr', for: id }, 'Note on ' + rowNo(t, r)), h('textarea', { id, class: 'short rn-ta', 'data-row': r.id, placeholder: 'What should Claude do with this row?', oninput: e => saveNote(t, r, e.target.value, st) }, nt ? nt.text : ''), st];
+  return [h('label', { class: 'sr', for: id }, 'Note on ' + rowNo(t, r)), h('textarea', { id, class: 'short rn-ta', 'data-row': r.id, placeholder: AIN('What should the AI do with this row?'), oninput: e => saveNote(t, r, e.target.value, st) }, nt ? nt.text : ''), st];
 }
-const NOTE_HINT = 'Claude turns each note into a suggestion. They wait on the Rubric step. Nothing changes until you accept one.', NO_NOTE = 'Write at least one note first.';
+const NOTE_HINT = () => AIN('The AI turns each note into a suggestion. They wait on the Rubric step. Nothing changes until you accept one.'), NO_NOTE = 'Write at least one note first.';
 const nList = t => act(t).filter(r => (NF[U.nf] || NF.all)(r, t));
 function stepNotes(t) {
   if (!t.rows.length) return h('section', { class: 'card' }, h('h2', null, 'No rubric yet'), h('p', null, 'Row notes need a rubric. Add it on step 1.'), h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => go('round') }, 'Go to step 1')));
@@ -307,14 +307,14 @@ function stepNotes(t) {
   const pill = (k, l) => h('button', { class: 'pill' + (U.nf === k ? ' on' : ''), 'data-nf': k, 'data-lab': l, 'aria-pressed': U.nf === k ? 'true' : 'false', onclick: () => { U.nf = k; render(); } }, l + ' ' + rows.filter(r => NF[k](r, t)).length);
   const nR = openSugs(t, 'rubric').length;
   const top = h('section', { class: 'card' }, h('h2', null, 'Row notes'),
-    h('p', { style: 'margin-top:0' }, 'Write a note on any rubric row you want changed. You do not need one on every row. Claude reads your notes with every request.'),
+    h('p', { style: 'margin-top:0' }, AIN('Write a note on any rubric row you want changed. You do not need one on every row. The AI reads your notes with every request.')),
     h('p', { class: 'rn-prog', id: 'rn-prog' }, pg.text),
     h('div', { class: 'rn-bar', id: 'rn-bar', role: 'progressbar', 'aria-label': 'Rows that lost points and have a note', 'aria-valuemin': 0, 'aria-valuemax': pg.of, 'aria-valuenow': pg.k }, h('i', { style: 'width:' + (pg.of ? Math.round(pg.k / pg.of * 100) : 0) + '%' })),
     h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => nextEmpty(t) }, 'Next row without a note'), h('button', { class: 'btn sm ghost rn-go', onclick: () => focusView(t) }, 'Go row by row'), h('button', { class: 'btn sm ghost', onclick: () => copy(allNotes(t), 'All notes copied.') }, 'Copy all notes')),
     h('label', { for: 'rn-all', style: 'display:block;margin-top:.7rem;font-weight:600' }, 'Note for the whole rubric'),
     h('textarea', { id: 'rn-all', class: 'short', placeholder: 'Applies to every row', oninput: e => { notes(t).all = e.target.value; touch(t); progress(t); } }, n.all || ''),
-    h('div', { id: 'rn-claude' }, claudeBar('notes', 'Run Claude on my notes', askNotes, anyNote ? NOTE_HINT : NO_NOTE)),
-    nR ? h('div', { class: 'tip' }, nR + (nR > 1 ? ' suggestions from Claude are' : ' suggestion from Claude is') + ' waiting on the Rubric step. ', h('button', { class: 'btn sm', onclick: () => go('rubric') }, 'Go to the Rubric step')) : null);
+    h('div', { id: 'rn-claude' }, claudeBar('notes', AIN('Run the AI on my notes'), askNotes, anyNote ? NOTE_HINT() : NO_NOTE)),
+    nR ? h('div', { class: 'tip' }, nR + (nR > 1 ? AIN(' suggestions from the AI are') : AIN(' suggestion from the AI is')) + ' waiting on the Rubric step. ', h('button', { class: 'btn sm', onclick: () => go('rubric') }, 'Go to the Rubric step')) : null);
   const list = h('section', { class: 'card' }, h('div', { class: 'row', style: 'margin-top:0' }, h('h2', { style: 'margin:0' }, 'Row by row'), h('span', { class: 'grow' }), pill('all', 'All'), pill('lost', 'Lost points'), pill('contested', 'Contested'), pill('none', 'No note yet'), pill('has', 'Has a note')),
     h('div', { class: 'rn-list' }, show.map(r => h('div', { class: 'rn-card' + (rowNote(t, r) ? ' rn-has' : ''), 'data-row': r.id }, rowHead(t, r), h('p', { class: 'rn-text' }, r.text), noteBox(t, r, 'rn-' + r.id)))),
     show.length ? null : h('p', { class: 'empty' }, 'No rows match this filter. ', h('button', { class: 'link', onclick: () => { U.nf = 'all'; render(); focusOn('.pill[data-nf="all"]'); } }, 'Show all rows')));
@@ -350,7 +350,7 @@ const askNotes = () => { const t = cur(); if (t && !noteCount(t) && !((t.notes |
   return run('notes', (t, N) => ['You are helping a benchmark author revise a grading rubric between grading rounds.', STRAT, '', HOUSE, '', ctx(t, N), '',
     'The author wrote notes on rubric rows saying what they want done. Turn the notes into concrete rubric changes, one or more per note. Follow each note even where you would have chosen differently, unless it asks for something unfair to the model, in which case say so in "why" and suggest the nearest fair change. The whole-rubric note applies to every row. Do not suggest changes to rows that have no note unless the whole-rubric note asks for it.',
     'Reply with only a JSON array. Each item: {"op":"rewrite|drop|points|add","r":<row number, 0 for add>,"text":"<full row text for rewrite and add>","points":<number>,"type":"Explicit|Implicit|Taste","tags":"<short tags for add>","why":"<max 30 words>","basis":"<like your note on R12>","expect":"pass|fail|unsure"}'].join(NL),
-    (t, ans, N) => { const before = openSugs(t, 'rubric').length; rubricApply(t, ans, N); const k = openSugs(t, 'rubric').length - before; return k ? k + (k > 1 ? ' suggestions from Claude are' : ' suggestion from Claude is') + ' waiting on the Rubric step.' : 'Claude had no new suggestions.'; }, { modelTier: 'complex' }); };
+    (t, ans, N) => { const before = openSugs(t, 'rubric').length; rubricApply(t, ans, N); const k = openSugs(t, 'rubric').length - before; return k ? k + (k > 1 ? AIN(' suggestions from the AI are') : AIN(' suggestion from the AI is')) + ' waiting on the Rubric step.' : AIN('The AI had no new suggestions.'); }, { modelTier: 'complex' }); };
 
 /* ======================= what every Claude request reads ======================= */
 const cap = s => ' ' + clip(String(s).replace(/\s+/g, ' ').trim(), 299);   // one line of context: indented, at most 300 characters

@@ -14,13 +14,13 @@
 const KEY = 'rubric-garden-custom-v1', DOC = 'custom', MAX = 2000, LIMIT = 262144, SPARE = 12000, MARK = 'HOW THE AUTHOR WANTS YOU TO WORK.';
 /* k: the name it is saved under. t, q, eg: what the person reads. head: what Claude reads above their text */
 const BOXES = [
-  { k: 'role', t: 'Field and expertise', q: 'Which field is this work in, and what kind of specialist should Claude reason as?', eg: 'Hydrology and flood risk. Reason as a senior hydrologist who reviews consultancy reports for a water authority.', head: 'FIELD AND EXPERTISE TO REASON WITH' },
-  { k: 'who', t: 'Who the result is for', q: 'Who reads or uses what Claude writes, and what do they already know?', eg: 'Graders are contractors with no training in the field. They must reach the same verdict from the row alone.', head: 'WHO THE RESULT IS FOR' },
-  { k: 'how', t: 'How to reason', q: 'Methods, standards and steps Claude should follow before it answers.', eg: 'Check every number against the input files before using it. Work in SI units. Go by the 2024 edition of the standard, not an earlier one.', head: 'HOW TO REASON' },
+  { k: 'role', t: 'Field and expertise', get q() { return AIN('Which field is this work in, and what kind of specialist should the AI reason as?'); }, eg: 'Hydrology and flood risk. Reason as a senior hydrologist who reviews consultancy reports for a water authority.', head: 'FIELD AND EXPERTISE TO REASON WITH' },
+  { k: 'who', t: 'Who the result is for', get q() { return AIN('Who reads or uses what the AI writes, and what do they already know?'); }, eg: 'Graders are contractors with no training in the field. They must reach the same verdict from the row alone.', head: 'WHO THE RESULT IS FOR' },
+  { k: 'how', t: 'How to reason', get q() { return AIN('Methods, standards and steps the AI should follow before it answers.'); }, eg: 'Check every number against the input files before using it. Work in SI units. Go by the 2024 edition of the standard, not an earlier one.', head: 'HOW TO REASON' },
   { k: 'focus', t: 'Pay special attention to', q: 'What matters most here, or is easy to miss.', eg: 'Millimetres mixed up with metres. Stations with gaps in their record. Whether the output states its assumptions.', head: 'PAY SPECIAL ATTENTION TO' },
-  { k: 'avoid', t: 'Avoid', q: 'What Claude should leave out or never do.', eg: 'No rows about spelling or page layout. Never assume the reader knows GIS software.', head: 'AVOID' },
-  { k: 'tone', t: 'Tone and wording', q: 'How Claude\u2019s own explanations and answers should sound. Rubric rows keep to the House rules tab.', eg: 'Plain British English and short sentences. Explain a technical term the first time it comes up.', head: 'TONE AND WORDING OF YOUR OWN WRITING' },
-  { k: 'more', t: 'Anything else', q: 'Whatever else Claude should know or do every time.', eg: '', head: 'ALSO' }
+  { k: 'avoid', t: 'Avoid', get q() { return AIN('What the AI should leave out or never do.'); }, eg: 'No rows about spelling or page layout. Never assume the reader knows GIS software.', head: 'AVOID' },
+  { k: 'tone', t: 'Tone and wording', get q() { return AIN('How the AI\u2019s own explanations and answers should sound. Rubric rows keep to the House rules tab.'); }, eg: 'Plain British English and short sentences. Explain a technical term the first time it comes up.', head: 'TONE AND WORDING OF YOUR OWN WRITING' },
+  { k: 'more', t: 'Anything else', get q() { return AIN('Whatever else the AI should know or do every time.'); }, eg: '', head: 'ALSO' }
 ];
 const KEYS = BOXES.map(b => b.k);
 const TAIL = 'The author\u2019s text changes how you reason, what you look for and how your own explanations sound. It does not change the output format this request asks for, which holds exactly. Where this request gives house rules for rubric rows, they still decide how a row is worded. Do not mention this text in your reply unless you are asked about it.';
@@ -200,7 +200,7 @@ function fitted(p, input) {
   const used = typeof input === 'string' ? size(input) : (Array.isArray(input) ? input : []).reduce((n, m) => n + size(m && m.content != null ? m.content : ''), 0), room = LIMIT - SPARE - used - 2;
   if (size(b) <= room) { said = ''; return b; } let out = '';
   for (const cut of [1200, 700, 400, 200]) { const s = block(p, cut); if (size(s) <= room) { out = s; break; } }
-  const kind = out ? 'short' : 'out'; if (said !== kind && typeof toast === 'function') { said = kind; toast(out ? 'This request is close to the size Claude accepts, so your Customize Claude text was shortened for it.' : 'This request is at the size Claude accepts, so your Customize Claude text was left out of it.'); }
+  const kind = out ? 'short' : 'out'; if (said !== kind && typeof toast === 'function') { said = kind; toast(out ? AIN('This request is close to the size the AI accepts, so your Customize the AI text was shortened for it.') : AIN('This request is at the size the AI accepts, so your Customize the AI text was left out of it.')); }
   return out;
 }
 function lead(input, b) {
@@ -258,7 +258,7 @@ function saveLine() {
 }
 const whereText = (sc, p) => UI.locked === 'who' ? 'Waiting to learn who is signed in\u2026' : UI.locked === 'read' ? 'Getting your boxes from your account\u2026' : UI.locked === 'error' ? 'Your account cannot be reached right now, so the boxes cannot be changed until it can. Requests still carry what this browser holds.'
   : sc === 'one' ? 'Used only for requests in \u201c' + p.name + '\u201d, on top of what you wrote for every project. Where the two differ, the text here counts. A backup of the project takes these boxes along.'
-  : 'Used in every project and in the quick question chat. ' + (col() && G.state !== 'off' ? 'Saved under your Claude sign-in, so it follows you to your other devices.' : 'Saved in this browser.') + (canOne() ? '' : ' The made-up example keeps nothing of its own, so it has no boxes for one project.');
+  : 'Used in every project and in the quick question chat. ' + (col() && G.state !== 'off' ? 'Saved under your sign-in, so it follows you to your other devices.' : 'Saved in this browser.') + (canOne() ? '' : ' The made-up example keeps nothing of its own, so it has no boxes for one project.');
 const put = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
 /* the parts that change while somebody types or while another device does: the counts, the notes, the preview, the save line and the dot on the button.
    A box takes the newer text from elsewhere, except while it is being typed in. No box is drawn again, so the cursor and the size of a box stay as they are */
@@ -270,7 +270,7 @@ function live() {
     const n = ta.value.length; put(document.getElementById('cu-' + b.k + '-n'), n >= MAX - 200 ? fmt(n) + ' of ' + fmt(MAX) + ' characters' + (n >= MAX ? '. This box is full.' : '') : '');
     const al = document.getElementById('cu-' + b.k + '-also'), also = sc === 'one' ? txt(G.f, b.k) : ''; if (al) { const t = clip(also, 240); if (al.lastChild.nodeValue !== t) al.lastChild.nodeValue = t; al.hidden = !also; } }
   const pre = document.getElementById('cuPre'), text = UI.locked === 'who' ? '' : block(p, 0, true); if (pre) { put(pre, text); pre.hidden = !text; }
-  put(document.getElementById('cuSeeNote'), UI.locked === 'who' ? 'Shown once the page knows who is signed in.' : text ? 'This text goes in front of every request for \u201c' + p.name + '\u201d, word for word.' + (count(own(p)) ? ' The quick question chat gets the every-project part alone.' : '') : 'Every box is empty, so nothing is added and Claude works as it did before.');
+  put(document.getElementById('cuSeeNote'), UI.locked === 'who' ? 'Shown once the page knows who is signed in.' : text ? 'This text goes in front of every request for \u201c' + p.name + '\u201d, word for word.' + (count(own(p)) ? ' The quick question chat gets the every-project part alone.' : '') : AIN('Every box is empty, so nothing is added and the AI works as it did before.'));
   put(document.getElementById('cuWhere'), whereText(sc, p));
   const sv = document.getElementById('cuSave'); if (sv) { const [cls, t] = saveLine(), sig = cls + t; if (sv.dataset.sig !== sig) { const had = sv.contains(document.activeElement); sv.dataset.sig = sig; sv.className = 'save ' + cls; sv.title = t === NO_ROOM_HERE ? 'The storage of this browser has no room left and there is no account to save to, so what you type here is gone when the page is closed.' : '';
     setKids(sv, h('i', { class: 'sdot' }), t, t.startsWith('Not saved to') || t.startsWith('Your account cannot') ? h('button', { class: 'link', type: 'button', onclick: () => { retry(); sv.focus(); } }, 'Try again') : null); if (had && !sv.contains(document.activeElement)) sv.focus(); } }
@@ -293,21 +293,21 @@ const sigNow = () => UI.scope + '|' + S.cur + '|' + P().name + '|' + canOne() + 
 function moved() {
   if (!UI.open || UI.pid === S.cur) return false;
   if (UI.scope !== 'one') { UI.pid = S.cur; UI.undo.one = null; if (UI.was) { UI.was.pid = S.cur; UI.was.one = copy(own(S.projects[S.cur]) || {}); } return false; }   /* the every-project boxes are on screen: they are the same in every project (the page's own projects arrive a moment after a first start) */
-  const c = UI.close; shut(); if (c) c(); if (typeof toast === 'function') toast('The project that was open is no longer the open one, so Customize Claude was closed. Nothing was written into another project.'); return true;
+  const c = UI.close; shut(); if (c) c(); if (typeof toast === 'function') toast(AIN('The project that was open is no longer the open one, so Customize the AI was closed. Nothing was written into another project.')); return true;
 }
 function draw() {
   const root = document.getElementById('cuBox'); if (!root) return; if (moved()) return; const p = P(), one = canOne(), was = UI.locked; if (UI.scope === 'one' && !one) UI.scope = 'all'; const sc = UI.scope; UI.locked = lockNow(); if (was && !UI.locked) UI.was = snap();   /* the boxes open: requests under way get what the account held */
   const tab = (id, v, label, name) => h('button', { type: 'button', class: 'btn sm' + (sc === v ? '' : ' ghost'), id, 'aria-pressed': String(sc === v), disabled: v === 'one' && !one, onclick: () => { if (UI.scope === v) return; UI.scope = v; draw(); const el = document.getElementById(id); if (el) el.focus(); } }, label, name ? h('span', { class: 'nm' }, name) : null, h('span', { class: 'n', id: id + 'N', style: 'visibility:hidden' }));
   setKids(root,
-    h('h2', { id: 'cuTitle' }, 'Customize Claude'),
-    h('p', { class: 'hint' }, 'Say in your own words how Claude should think and write in this garden. What you fill in goes in front of every request this page sends to Claude: row ideas, checks, reviews and chats. A box you leave empty changes nothing.'),
+    h('h2', { id: 'cuTitle' }, AIN('Customize the AI')),
+    h('p', { class: 'hint' }, AIN('Say in your own words how the AI should think and write in this garden. What you fill in goes in front of every request this page sends to the AI: row ideas, checks, reviews and chats. A box you leave empty changes nothing.')),
     h('div', { class: 'cuScope', role: 'group', 'aria-label': 'Where these boxes are used' }, tab('cuAll', 'all', 'In every project'), tab('cuOne', 'one', 'Only in', one ? p.name : 'this project')),
     h('p', { class: 'hint', id: 'cuWhere', role: 'status' }, whereText(sc, p)),
     BOXES.map(b => boxEl(b, sc)),
     h('div', { class: 'row cuEnd' }, h('button', { class: 'btn sm ghost', type: 'button', id: 'cuClear', onclick: () => empty(sc) }, 'Empty these boxes'),
       h('button', { class: 'btn sm ghost', type: 'button', id: 'cuUndo', hidden: true, onclick: () => undo(sc) }, 'Put the text back'), h('span', { class: 'grow' }), h('span', { class: 'save', id: 'cuSave', tabindex: '-1' })),
-    h('details', { class: 'cuSee', id: 'cuSee', open: UI.see || null, ontoggle: e => { UI.see = e.target.open; } }, h('summary', null, 'What Claude is told'), h('p', { class: 'hint', id: 'cuSeeNote' }), h('pre', { id: 'cuPre', tabindex: '0', 'aria-label': 'The text added to every request' })),
-    h('p', { class: 'hint', id: 'cuModel' }, h('b', null, 'The model is not a choice here. '), window.__brain ? window.__brain.line() : 'Every request asks for the most capable Claude model this page can ask for.'),
+    h('details', { class: 'cuSee', id: 'cuSee', open: UI.see || null, ontoggle: e => { UI.see = e.target.open; } }, h('summary', null, AIN('What the AI is told')), h('p', { class: 'hint', id: 'cuSeeNote' }), h('pre', { id: 'cuPre', tabindex: '0', 'aria-label': 'The text added to every request' })),
+    h('p', { class: 'hint', id: 'cuModel' }, h('b', null, 'The model is not a choice here. '), window.__brain ? window.__brain.line() : 'Every request asks for the most capable AI model this page can ask for.'),
     h('div', { class: 'mrow' }, h('button', { class: 'btn', type: 'button', id: 'cuDone', onclick: () => { const c = UI.close; shut(); if (c) c(); } }, 'Done')));
   UI.sig = sigNow(); live();
 }
@@ -317,7 +317,7 @@ function shut() {
 }
 function show() {
   if (UI.open || typeof modal !== 'function') return; if (UI.scope === 'one' && !canOne()) UI.scope = 'all';
-  const root = h('div', { id: 'cuBox' }); UI.pid = S.cur; UI.locked = ''; UI.was = snap(); UI.open = true; UI.close = modal(root, { wide: true, stay: true, label: 'Customize Claude', onClose: shut });
+  const root = h('div', { id: 'cuBox' }); UI.pid = S.cur; UI.locked = ''; UI.was = snap(); UI.open = true; UI.close = modal(root, { wide: true, stay: true, label: AIN('Customize the AI'), onClose: shut });
   if (root.parentNode) root.parentNode.style.overscrollBehavior = 'contain';   // the wheel at the end of the boxes does not move the page behind them
   draw(); const f = document.getElementById(UI.scope === 'one' ? 'cuOne' : 'cuAll'); if (f) f.focus();
   /* what another device or tab changed shows up here too, and the boxes open once the account has answered */
@@ -325,10 +325,11 @@ function show() {
 }
 /* the dot on the button: lit while a box is filled in for the open project or for every project */
 /* the Chat tab lists what Claude sees. Its entry for the boxes is brought up to date in place: drawing the tab again would wipe text that is being pasted or typed there */
-function chip() { try { if (typeof S === 'undefined') return; const n = used(S.projects[S.cur]), t = 'Customize Claude: ' + (n ? n + ' ' + (n === 1 ? 'box' : 'boxes') : 'empty'); for (const el of document.querySelectorAll('#tab-chat .chchip')) if (el.textContent.startsWith('Customize Claude: ')) { if (el.textContent !== t) el.textContent = t; el.classList.toggle('has', n > 0); } } catch (e) { } }
+function chip() { try { if (typeof S === 'undefined') return; const n = used(S.projects[S.cur]), t = AIN('Customize the AI: ') + (n ? n + ' ' + (n === 1 ? 'box' : 'boxes') : 'empty'); for (const el of document.querySelectorAll('#tab-chat .chchip')) if (el.textContent.startsWith(AIN('Customize the AI: '))) { if (el.textContent !== t) el.textContent = t; el.classList.toggle('has', n > 0); } } catch (e) { } }
 function mark() {
   const b = document.getElementById('cuBtn'); if (!b) return; let on = false; try { on = count(G.f) > 0 || count(own(typeof S === 'undefined' ? null : S.projects[S.cur])) > 0; } catch (e) { }
-  b.classList.toggle('on', on); b.setAttribute('aria-label', 'Customize Claude' + (on ? ', in use' : ''));
+  const says = AIN('Customize the AI'); if (b.lastChild.data !== says) { b.lastChild.data = says; b.title = AIN('Say how the AI should think and write in this garden'); }
+  b.classList.toggle('on', on); b.setAttribute('aria-label', AIN('Customize the AI') + (on ? ', in use' : ''));
   if (sweep()) { keep(); if (G.force && !G.dirty) changed(); }   // a project was deleted on this page: its boxes go with it
   chip();
 }
@@ -338,7 +339,7 @@ const state = () => { if (UI.open) live(); if (typeof renderSave === 'function')
 
 /* ============ start ============ */
 load();
-{ const b = document.createElement('button'); b.type = 'button'; b.id = 'cuBtn'; b.title = 'Say how Claude should think and write in this garden'; b.innerHTML = '<i aria-hidden="true"></i>Customize Claude'; b.addEventListener('click', show);
+{ const b = document.createElement('button'); b.type = 'button'; b.id = 'cuBtn'; b.innerHTML = '<i aria-hidden="true"></i> '; b.addEventListener('click', show);
   const brand = document.querySelector('.brand'); if (brand) brand.append(b); mark(); }
 if (who()) who().add({ what: ['setting', 'settings'], far: () => 0, turn });
 window.addEventListener('storage', e => { if (e.key !== KEY) return; const o = stored(), j = joinAll(G, soundAll(o.by[G.who])), n = !G.sure && G.who !== '' ? layer(waiting(o)) : 0; if (j.changed) changed(); if (j.changed || n) paint(); });   // should the tab that typed it be closed before it sent it, this one does

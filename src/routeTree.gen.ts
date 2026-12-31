@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ClaudeRouteImport } from './routes/claude'
 import { Route as ConnectedRouteImport } from './routes/connected'
 import { Route as GoogleRouteImport } from './routes/google'
 import { Route as McpRouteImport } from './routes/mcp'
@@ -19,8 +20,10 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedGardenRouteImport } from './routes/_authenticated/garden'
 import { Route as BlobIdRouteImport } from './routes/[_]blob.$id'
+import { Route as ApiAiRouteImport } from './routes/api/ai'
 import { Route as ApiAskRouteImport } from './routes/api/ask'
 import { Route as ApiGoogleRouteImport } from './routes/api/google'
+import { Route as ApiPeopleRouteImport } from './routes/api/people'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -37,6 +40,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClaudeRoute = ClaudeRouteImport.update({
+  id: '/claude',
+  path: '/claude',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConnectedRoute = ConnectedRouteImport.update({
@@ -75,6 +83,11 @@ const BlobIdRoute = BlobIdRouteImport.update({
   path: '/_blob/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAiRoute = ApiAiRouteImport.update({
+  id: '/api/ai',
+  path: '/api/ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAskRoute = ApiAskRouteImport.update({
   id: '/api/ask',
   path: '/api/ask',
@@ -83,6 +96,11 @@ const ApiAskRoute = ApiAskRouteImport.update({
 const ApiGoogleRoute = ApiGoogleRouteImport.update({
   id: '/api/google',
   path: '/api/google',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPeopleRoute = ApiPeopleRouteImport.update({
+  id: '/api/people',
+  path: '/api/people',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
@@ -104,6 +122,7 @@ const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/claude': typeof ClaudeRoute
   '/connected': typeof ConnectedRoute
   '/google': typeof GoogleRoute
   '/mcp': typeof McpRoute
@@ -111,8 +130,10 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/garden': typeof AuthenticatedGardenRoute
   '/_blob/$id': typeof BlobIdRoute
+  '/api/ai': typeof ApiAiRoute
   '/api/ask': typeof ApiAskRoute
   '/api/google': typeof ApiGoogleRoute
+  '/api/people': typeof ApiPeopleRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -120,6 +141,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/claude': typeof ClaudeRoute
   '/connected': typeof ConnectedRoute
   '/google': typeof GoogleRoute
   '/mcp': typeof McpRoute
@@ -127,8 +149,10 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/garden': typeof AuthenticatedGardenRoute
   '/_blob/$id': typeof BlobIdRoute
+  '/api/ai': typeof ApiAiRoute
   '/api/ask': typeof ApiAskRoute
   '/api/google': typeof ApiGoogleRoute
+  '/api/people': typeof ApiPeopleRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -138,6 +162,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/claude': typeof ClaudeRoute
   '/connected': typeof ConnectedRoute
   '/google': typeof GoogleRoute
   '/mcp': typeof McpRoute
@@ -145,8 +170,10 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/garden': typeof AuthenticatedGardenRoute
   '/_blob/$id': typeof BlobIdRoute
+  '/api/ai': typeof ApiAiRoute
   '/api/ask': typeof ApiAskRoute
   '/api/google': typeof ApiGoogleRoute
+  '/api/people': typeof ApiPeopleRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -156,6 +183,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/claude'
     | '/connected'
     | '/google'
     | '/mcp'
@@ -163,8 +191,10 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/garden'
     | '/_blob/$id'
+    | '/api/ai'
     | '/api/ask'
     | '/api/google'
+    | '/api/people'
     | '/.lovable/oauth/consent'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -172,6 +202,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/claude'
     | '/connected'
     | '/google'
     | '/mcp'
@@ -179,8 +210,10 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/garden'
     | '/_blob/$id'
+    | '/api/ai'
     | '/api/ask'
     | '/api/google'
+    | '/api/people'
     | '/.lovable/oauth/consent'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -189,6 +222,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/claude'
     | '/connected'
     | '/google'
     | '/mcp'
@@ -196,8 +230,10 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/garden'
     | '/_blob/$id'
+    | '/api/ai'
     | '/api/ask'
     | '/api/google'
+    | '/api/people'
     | '/.lovable/oauth/consent'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -207,14 +243,17 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ClaudeRoute: typeof ClaudeRoute
   ConnectedRoute: typeof ConnectedRoute
   GoogleRoute: typeof GoogleRoute
   McpRoute: typeof McpRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   BlobIdRoute: typeof BlobIdRoute
+  ApiAiRoute: typeof ApiAiRoute
   ApiAskRoute: typeof ApiAskRoute
   ApiGoogleRoute: typeof ApiGoogleRoute
+  ApiPeopleRoute: typeof ApiPeopleRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
@@ -241,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/claude': {
+      id: '/claude'
+      path: '/claude'
+      fullPath: '/claude'
+      preLoaderRoute: typeof ClaudeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/connected': {
@@ -292,6 +338,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlobIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ai': {
+      id: '/api/ai'
+      path: '/api/ai'
+      fullPath: '/api/ai'
+      preLoaderRoute: typeof ApiAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ask': {
       id: '/api/ask'
       path: '/api/ask'
@@ -304,6 +357,13 @@ declare module '@tanstack/react-router' {
       path: '/api/google'
       fullPath: '/api/google'
       preLoaderRoute: typeof ApiGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/people': {
+      id: '/api/people'
+      path: '/api/people'
+      fullPath: '/api/people'
+      preLoaderRoute: typeof ApiPeopleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.lovable/oauth/consent': {
@@ -345,6 +405,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ClaudeRoute: ClaudeRoute,
   ConnectedRoute: ConnectedRoute,
   GoogleRoute: GoogleRoute,
   McpRoute: McpRoute,
@@ -352,8 +413,10 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   BlobIdRoute: BlobIdRoute,
+  ApiAiRoute: ApiAiRoute,
   ApiAskRoute: ApiAskRoute,
   ApiGoogleRoute: ApiGoogleRoute,
+  ApiPeopleRoute: ApiPeopleRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
