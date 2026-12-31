@@ -81,7 +81,7 @@ export async function chooseFiles(
   many: boolean,
 ): Promise<Chosen[]> {
   const [{ token, key, app }, picker] = await Promise.all([kit(), load()]);
-  return new Promise((done) => {
+  return new Promise((done, no) => {
     const view = new picker.DocsView().setMode(picker.DocsViewMode.LIST).setIncludeFolders(true);
     if (TYPES[kind].length) view.setMimeTypes(TYPES[kind].join(","));
     const b = new picker.PickerBuilder()
@@ -92,6 +92,7 @@ export async function chooseFiles(
       .addView(view)
       .setCallback((d) => {
         if (d.action === picker.Action.CANCEL) done([]);
+        if (d.action === "error") no(noWindow());
         if (d.action === picker.Action.PICKED)
           done((d.docs ?? []).map((f) => ({ id: f.id, name: f.name, mime: f.mimeType })));
       });

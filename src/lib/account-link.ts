@@ -133,6 +133,10 @@ export async function connectAfterSignIn(email: string | undefined): Promise<boo
       ...(email ? { hint: email } : {}),
     });
     sessionStorage.setItem(WHOLE, "1");
+    // Back from there can bring this page as it was put away, still waiting: then it starts anew, and opens the garden
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) window.location.reload();
+    });
     window.location.assign(url);
     return true;
   } catch {

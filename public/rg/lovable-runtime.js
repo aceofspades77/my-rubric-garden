@@ -192,9 +192,10 @@ async function takeSheet() {
     for (const t of tabsOf(f.id, all)) { const n = t.properties.title, v = await host.google.tool('get_values', { spreadsheetId: f.id, range: "'" + n.replace(/'/g, "''") + "'" }); if (theirs(v.values)) { notice('This Sheet has a tab \u201c' + n + '\u201d of your own, and the garden would need that name. Rename the tab or choose another Sheet. '); return; } }
     if (!was.length) await host.google.tool('update_spreadsheet', { spreadsheetId: f.id, requests: [{ createDeveloperMetadata: { developerMetadata: { metadataKey: KEY, metadataValue: me, location: { spreadsheet: true }, visibility: 'DOCUMENT' } } }] });
   } catch (e) { notice(e.message + '. '); return; }
-  const q = S.projects[p.id]; if (!q) return; await saveGd(q, { folder: OWN, sheet: f.id, at: Date.now(), part: 0, off: false, no: false }); paint();
+  const q = S.projects[p.id]; if (!q) return; const home = !q.gd ? null : q.gd.folder === OWN ? q.gd.was : q.gd.sheet && !q.gd.part ? q.gd : null;   // the file it had before, to go back to
+  await saveGd(q, Object.assign({ folder: OWN, sheet: f.id, at: Date.now(), part: 0, off: false, no: false }, home ? { was: { folder: home.folder, sheet: home.sheet, at: home.at, all: home.all } } : {})); paint();
 }
-async function leaveSheet() { const p = openProject(); if (!p) return; await saveGd(p, null); delete DOCS[p.id]; paint(); }
+async function leaveSheet() { const p = openProject(); if (!p) return; const was = p.gd && p.gd.was; await saveGd(p, was ? Object.assign({}, was, { part: 0, off: false, no: false }) : null); delete DOCS[p.id]; paint(); }
 
 /* ---------- files people already have, next to the page's own buttons for files ---------- */
 const XML = 'application/vnd.openxmlformats-officedocument.', AS = { 'application/vnd.google-apps.spreadsheet': [XML + 'spreadsheetml.sheet', '.xlsx'], 'application/vnd.google-apps.document': [XML + 'wordprocessingml.document', '.docx'], 'application/vnd.google-apps.presentation': [XML + 'presentationml.presentation', '.pptx'] };
@@ -265,7 +266,10 @@ async function docTurn(over) {
   DOC.busy = true; let lease = null;
   try {
     lease = kept(pid + '-lock'); if (!(await lease.acquire({ holder: DOC_ME, ttlMs: 90000 })).acquired) { lease = null; DOC.rest = Date.now() + 5000; return; }   // another device is at it
-    const now = await kept(pid).get(), d = Object.assign({}, now.exists ? now.data() : {}); if (d.folder !== p.gd.folder || over === 'new') { delete d.doc; delete d.wrote; }
+    const now = await kept(pid).get(), d = Object.assign({}, now.exists ? now.data() : {}); if (d.folder !== p.gd.folder) {   // the project moved: its earlier Doc is kept in mind, for when it moves back
+      const old = Object.assign({}, d.old); if (d.doc && d.folder) old[d.folder] = { doc: d.doc, wrote: d.wrote || '' }; const was = old[p.gd.folder]; delete d.doc; delete d.wrote; if (was) { d.doc = was.doc; if (was.wrote) d.wrote = was.wrote; } d.old = old; d.folder = p.gd.folder;
+    }
+    if (over === 'new') { delete d.doc; delete d.wrote; }
     if (!p.prompt && !d.doc) { t.done = sig; return; }
     if (!d.doc) { const made = await callGoogle('create_file', { title: 'Prompt - ' + (p.name || 'Project').slice(0, 200), contentMimeType: 'application/vnd.google-apps.document', parentId: p.gd.folder }); d.doc = made.id; d.folder = p.gd.folder; await kept(pid).set(d); }
     const r = await host.google.tool('write_prompt_doc', Object.assign({ documentId: d.doc, title: p.name || 'Project', prompt: p.prompt || '' }, d.wrote ? { wrote: d.wrote } : {}, over ? { over: true } : {}));
@@ -286,7 +290,7 @@ function googlePanel() {
     small(GG.err ? GG.err + '.' : GG.busy && GG.stop ? 'Finish in the Google window. If it is gone, press the button again.' : GG.email ? GG.email + ' is connected. This site sees only the files it makes and the ones you choose.' : 'Connect it, and each project can have a folder in your own Drive, with a Doc for the prompt and a Sheet for the rubric. This site sees only the files it makes and the ones you choose.')),
     GG.email ? b('Disconnect', disconnect) : b(GG.busy && GG.stop ? 'Start again' : 'Connect Google', () => connect()))];
   if (GG.email && g) {
-    L.push(el('div', { className: 'lkrow lvPay' }, el('span', { className: 'lkt' }, el('b', {}, 'Files of ' + (p.name || 'this project')), el('small', { className: 'lvLinks' }, g.folder === OWN ? null : gdLink('folder', g.folder, 'Folder'), gdLink('spreadsheets', g.sheet, 'Sheet'), d.doc ? gdLink('document', d.doc, 'Prompt Doc') : null, GG.pick ? press(g.folder === OWN ? 'Use another Sheet' : 'Use a Sheet I have', takeSheet) : null, g.folder === OWN ? press('Use a file of its own', leaveSheet) : null))));
+    L.push(el('div', { className: 'lkrow lvPay' }, el('span', { className: 'lkt' }, el('b', {}, 'Files of ' + (p.name || 'this project')), el('small', { className: 'lvLinks' }, g.folder === OWN ? null : gdLink('folder', g.folder, 'Folder'), gdLink('spreadsheets', g.sheet, 'Sheet'), d.doc ? gdLink('document', d.doc, 'Prompt Doc') : null, GG.pick ? press(g.folder === OWN ? 'Use another Sheet' : 'Use a Sheet I have', takeSheet) : null, g.folder === OWN ? press(g.was ? 'Go back to its own file' : 'Use a file of its own', leaveSheet) : null))));
     if (d.state === 'changed') L.push(el('div', { className: 'lkrow lvPay' }, el('span', { className: 'lkt' }, el('b', {}, 'Somebody typed in the prompt Doc'), small('So the garden stopped updating it. Copy over what you want to keep, then write the prompt from here into it again.')), b('Write over it', () => docTurn('over'))));
     if (d.state === 'gone') L.push(el('div', { className: 'lkrow lvPay' }, el('span', { className: 'lkt' }, el('b', {}, 'The prompt Doc is gone'), small('It was deleted, or it is in another Google account.')), b('Make a new one', () => docTurn('new'))));
     if (d.state === 'late') L.push(el('div', { className: 'lkrow lvPay' }, el('span', { className: 'lkt' }, el('b', {}, 'The prompt Doc is not up to date'), small((d.why || 'Google did not answer') + '. It is tried again by itself.'))));
@@ -306,7 +310,7 @@ const AI = { known: null, ready: false, claude: false, role: 'guest', links: [],
 /* the page's words name the AI in use when it is not the one the page was made for (ai-name.js) */
 const aiName = () => (payer() === 'auto' && (chosen() || {}).provider === 'openai_key' ? 'ChatGPT' : ''); window.__aiHost = aiName; let NAMED = '';
 const rename = () => { const n = aiName(); if (n === NAMED) return; NAMED = n; try { renderAll(); } catch (e) { /* the page is still starting, and asks for the name itself */ } };
-const payer = () => (owner() && read(PAYER) === 'lovable' ? 'lovable' : 'auto');
+const payer = () => ((owner() || !AI.known) && read(PAYER) === 'lovable' ? 'lovable' : 'auto');   // while the accounts are not known yet, the choice kept in this browser counts. The server refuses it to a guest
 /* a running count for this month, in this browser: what Lovable took from the credits, and what went to the Anthropic account */
 const month = () => new Date().toISOString().slice(0, 7), used = () => { let o = null; try { o = JSON.parse(read(USED) || 'null'); } catch (e) { /* not ours */ } return o && o.m === month() ? o : { m: month(), lovable: [0, 0], key: [0, 0] }; };
 function spent(p) { if (!p || !(p.amount > 0)) return; const o = used(), c = o[p.by === 'lovable' ? 'lovable' : 'key']; c[0]++; c[1] = Math.round((c[1] + p.amount) * 10000) / 10000; write(USED, JSON.stringify(o)); paint(); }
@@ -314,7 +318,7 @@ const count = () => { const o = used(), many = n => n + (n === 1 ? ' answer' : '
 const arrow = () => { const a = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) a.setAttribute(k, v); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M6 9l6 6 6-6'); a.append(p); return a; };
 const NAMES = { claude: 'Your Claude organization', anthropic_key: 'Your Claude API key', openai_key: 'Your OpenAI API key' };
 const learn = r => { AI.ready = !!r.ready; AI.claude = !!r.claude; AI.role = r.role || 'guest'; AI.links = r.links || []; AI.err = ''; const bar = document.getElementById('lvBar'); if (bar && bar.dataset.ai && (chosen() || owner())) bar.remove(); paint(); };
-const lookAi = () => (AI.known = host.ai ? host.ai.list().then(r => { learn(r); if (owner() && host.people) lookPeople(); else if (!owner() && !chosen()) noAi(); }, () => { AI.known = null; }) : Promise.resolve());
+const lookAi = () => (AI.known = host.ai ? host.ai.list().then(r => { learn(r); if (owner() && host.people) lookPeople(); else if (!owner() && !chosen()) noAi(); }, () => { AI.known = null; clearTimeout(AI.later); AI.later = setTimeout(() => { if (!AI.known) lookAi(); }, 10000); }) : Promise.resolve());   // no answer: asked again until there is one
 const noAi = () => { if (AI.ready) notice('Connect a Claude or OpenAI account, so that your questions get answers. ', [toAi, 'Choose one'], true); };
 const toAi = () => { setTab('more'); setTimeout(() => { const x = document.getElementById('lvAi'); if (x) { x.scrollIntoView({ block: 'center' }); const b = x.querySelector('button'); if (b) b.focus({ preventScroll: true }); } }, 60); };
 async function doAi(work) { AI.busy = true; AI.err = ''; paint(); try { learn(await work()); AI.open = ''; return true; } catch (e) { AI.err = String((e && e.message) || 'It did not work'); return false; } finally { AI.busy = false; paint(); } }
