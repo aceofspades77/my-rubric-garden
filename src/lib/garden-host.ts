@@ -11,7 +11,7 @@ import { bearer, GardenError } from "./garden-error";
  * public/rg/lovable-runtime.js turns these few calls into the services it expects there.
  * Everything here runs as the signed-in owner, and the database's own rules decide what that person may see.
  */
-export interface GardenHost extends AccountHost {
+export interface GardenHost extends Partial<AccountHost> {
   userId: string;
   /** Can Claude be asked directly? */
   claude: boolean;

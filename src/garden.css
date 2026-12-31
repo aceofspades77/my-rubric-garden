@@ -163,6 +163,31 @@
 }
 
 /* the garden itself */
+.garden-preview {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #052226;
+  color: #fff;
+}
+.garden-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+.garden-preview-bar p { margin: 4px 0 0; }
+.garden-preview-bar a { color: #ccfb63; flex-shrink: 0; }
+.garden-preview .garden-frame {
+  position: static;
+  flex: 1;
+  min-height: 0;
+}
+@media (max-width: 600px) {
+  .garden-preview-bar { flex-direction: column; align-items: flex-start; padding: 10px 14px; gap: 8px; }
+}
 .garden-frame {
   position: fixed;
   inset: 0;
