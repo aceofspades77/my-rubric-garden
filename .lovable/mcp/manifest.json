@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "sdk_version": "3.8.0",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://uyaqsbtwhktbyzwdqavs.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "rubric-garden",
+      "version": "0.1.0",
+      "title": "Rubric Garden"
+    },
+    "tools": [
+      {
+        "name": "list_documents",
+        "title": "List garden documents",
+        "description": "List the names of the documents saved in the owner's Rubric Garden and when each was last saved, in name order. Use get_document to read one.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "prefix": {
+              "description": "Only documents whose name starts with this text.",
+              "type": "string",
+              "maxLength": 200
+            },
+            "after": {
+              "description": "Continue after this document name, to read the next page.",
+              "type": "string",
+              "maxLength": 200
+            },
+            "limit": {
+              "description": "How many names to return, at most 200. Left out: 200.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_document",
+        "title": "Read a garden document",
+        "description": "Read one document saved in the owner's Rubric Garden, as the JSON text the garden saved, letter for letter. Take the name from list_documents.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.~:@+-]{1,200}$",
+              "description": "The document's name, as list_documents returns it."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
